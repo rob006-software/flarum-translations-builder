@@ -20,6 +20,10 @@
         "general-changes": "التّغييرات العامّة",
         "updated-config-js": "تمّ تحديث ترجمات Day.js",
         "all-changes": "جميع التّغييرات: {link}.",
-        "extensions-updated": "ترجمات محدّثة للإضافات"
+        "extensions-updated": "ترجمات محدّثة للإضافات",
+        "count-changed": "تم تغيير {count}",
+        "count-removed": "تم حذف {count}",
+        "count-added": "تمت إضافة {count}",
+        "completion": "{percent}% تم إنجازه"
     }
 }
