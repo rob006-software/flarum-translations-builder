@@ -22,40 +22,48 @@ use Yii;
 use yii\base\Component;
 use yii\base\InvalidArgumentException;
 use function array_merge;
-use function parse_url;
-use function strncmp;
+use function in_array;
+use function preg_match;
+use function preg_quote;
+use function strpos;
+use function strtolower;
 use function substr;
 use function trim;
 use function urlencode;
-use const PHP_URL_PATH;
 
 /**
  * Class GitlabApi.
  *
+ * Only installations listed in `$domains` are supported.
+ *
  * @author Robert Korulczyk <robert@korulczyk.pl>
  */
-final class GitlabApi extends Component {
+final class GitlabApi extends Component implements GitHostingApi {
+
+	/** @var string[] Domains of supported GitLab installations (lowercase). */
+	public $domains = [
+		'gitlab.com',
+	];
 
 	private $_client;
 
+	public function isSupportedRepository(string $repositoryUrl): bool {
+		return $this->parseRepositoryUrl($repositoryUrl) !== null;
+	}
+
+	public function normalizeRepositoryUrl(string $repositoryUrl): string {
+		[$domain, $path, $suffix] = $this->explodeRepoUrl($repositoryUrl);
+		return "https://$domain/$path$suffix";
+	}
+
 	public function getTags(string $repoUrl): array {
 		return Yii::$app->arrayCache->getOrSet(__METHOD__ . '#' . $repoUrl, function () use ($repoUrl) {
-			$repoName = urlencode($this->extractRepoName($repoUrl));
+			$apiUrl = $this->getApiUrl($repoUrl, 'repository/tags');
 			try {
-				$tags = [];
-				$page = '1';
-				while ($page !== '') {
-					$response = $this->getClient()->request('GET', "https://gitlab.com/api/v4/projects/$repoName/repository/tags/", [
-						'query' => ['per_page' => 100, 'page' => $page],
-					]);
-					$tags[] = $response->toArray();
-					$page = $response->getHeaders()['x-next-page'][0] ?? '';
-				}
-
-				return array_merge(...$tags);
+				return $this->fetchAllPages($apiUrl, []);
 			} catch (HttpExceptionInterface $exception) {
 				throw new GitlabApiException(
-					"Unable to get GitLab API data for https://gitlab.com/api/v4/projects/$repoName/repository/tags/.",
+					"Unable to get GitLab API data for $apiUrl.",
 					$exception->getCode(),
 					$exception
 				);
@@ -63,14 +71,77 @@ final class GitlabApi extends Component {
 		});
 	}
 
-	public function getTagsUrl(string $repoUrl): string {
-		$repoName = $this->extractRepoName($repoUrl);
-		return "https://gitlab.com/$repoName/-/tags";
+	public function findTagsForCommit(string $repositoryUrl, string $commitHash): array {
+		$tags = [];
+		foreach ($this->getTags($repositoryUrl) as $tag) {
+			if ($tag['commit']['id'] === $commitHash) {
+				$tags[] = $tag['name'];
+			}
+		}
+
+		return $tags;
 	}
 
-	public function getTagUrl(string $repoUrl, string $tagName): string {
-		$repoName = $this->extractRepoName($repoUrl);
-		return "https://gitlab.com/$repoName/-/tags/$tagName";
+	public function generateRawUrl(string $repositoryUrl, string $file, string $ref): string {
+		[$domain, $path] = $this->explodeRepoUrl($repositoryUrl);
+		return "https://$domain/$path/raw/$ref/$file";
+	}
+
+	public function parseRawUrl(string $url): ?array {
+		foreach ($this->domains as $domain) {
+			// GitLab projects may be nested in subgroups, so path may have more than 2 segments
+			$pattern = '/^https:\/\/' . preg_quote($domain, '/') . '\/([^\/]+(?:\/[^\/]+)+?)\/(?:-\/)?raw\/([^\/]+)\/(.+)$/i';
+			if (preg_match($pattern, $url, $matches)) {
+				return [
+					'repository' => "https://$domain/{$matches[1]}",
+					'branch' => $matches[2],
+					'file' => $matches[3],
+				];
+			}
+		}
+
+		return null;
+	}
+
+	public function listDirectoryFiles(string $repositoryUrl, string $path, string $ref): array {
+		$apiUrl = $this->getApiUrl($repositoryUrl, 'repository/tree');
+		try {
+			$items = $this->fetchAllPages($apiUrl, ['path' => trim($path, '/'), 'ref' => $ref]);
+		} catch (HttpExceptionInterface $exception) {
+			throw new GitlabApiException(
+				"Unable to list GitLab directory $apiUrl: {$exception->getMessage()}",
+				$exception->getCode(),
+				$exception
+			);
+		}
+
+		$files = [];
+		foreach ($items as $item) {
+			if (($item['type'] ?? null) === 'blob') {
+				$files[] = $item['name'];
+			}
+		}
+
+		return $files;
+	}
+
+	private function fetchAllPages(string $apiUrl, array $query): array {
+		$items = [];
+		$page = '1';
+		while ($page !== '') {
+			$response = $this->getClient()->request('GET', $apiUrl, [
+				'query' => $query + ['per_page' => 100, 'page' => $page],
+			]);
+			$items[] = $response->toArray();
+			$page = $response->getHeaders()['x-next-page'][0] ?? '';
+		}
+
+		return array_merge(...$items);
+	}
+
+	private function getApiUrl(string $repoUrl, string $endpoint): string {
+		[$domain, $path] = $this->explodeRepoUrl($repoUrl);
+		return "https://$domain/api/v4/projects/" . urlencode($path) . "/$endpoint";
 	}
 
 	private function getClient(): HttpClientInterface {
@@ -81,18 +152,39 @@ final class GitlabApi extends Component {
 		return $this->_client;
 	}
 
-	public function extractRepoName(string $repoUrl): string {
-		if (strncmp($repoUrl, 'https://gitlab.com/', 19) === 0) {
-			$path = trim(parse_url($repoUrl, PHP_URL_PATH), '/');
-		} elseif (strncmp($repoUrl, 'git@gitlab.com:', 15) === 0) {
-			$path = trim(substr($repoUrl, 15), '/');
-		} else {
+	/**
+	 * @return string[] Domain, project path (may contain subgroups) and optional `.git` suffix.
+	 */
+	public function explodeRepoUrl(string $repoUrl): array {
+		$parsed = $this->parseRepositoryUrl($repoUrl);
+		if ($parsed === null) {
 			throw new InvalidArgumentException('Invalid GitLab repo URL: ' . readable::value($repoUrl) . '.');
 		}
 
+		return $parsed;
+	}
+
+	private function parseRepositoryUrl(string $repoUrl): ?array {
+		if (!preg_match('/^(?:https:\/\/([^\/]+)\/|git@([^:\/]+):)(.+)$/i', $repoUrl, $matches)) {
+			return null;
+		}
+
+		$domain = strtolower($matches[1] !== '' ? $matches[1] : $matches[2]);
+		$path = $matches[3];
+		if (!in_array($domain, $this->domains, true)) {
+			return null;
+		}
+
+		$path = trim($path, '/');
+		$suffix = '';
 		if (substr($path, -4) === '.git') {
 			$path = substr($path, 0, -4);
+			$suffix = '.git';
 		}
-		return $path;
+		if (strpos($path, '/') === false) {
+			return null;
+		}
+
+		return [$domain, $path, $suffix];
 	}
 }

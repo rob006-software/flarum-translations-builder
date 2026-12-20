@@ -15,6 +15,7 @@ use app\components\extensions\ExtensionsRepository;
 use app\components\extensions\StatsRepository;
 use app\components\ExtiverseApi;
 use app\components\FlarumApi;
+use app\components\ForgejoApi;
 use app\components\FrequencyLimiter;
 use app\components\GithubApi;
 use app\components\GitlabApi;
@@ -151,6 +152,9 @@ return [
 		],
 		'gitlabApi' => [
 			'class' => GitlabApi::class,
+		],
+		'forgejoApi' => [
+			'class' => ForgejoApi::class,
 		],
 		'extiverseApi' => [
 			'class' => ExtiverseApi::class,

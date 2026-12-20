@@ -19,6 +19,7 @@ use app\components\extensions\ExtensionsRepository;
 use app\components\extensions\StatsRepository;
 use app\components\ExtiverseApi;
 use app\components\FlarumApi;
+use app\components\ForgejoApi;
 use app\components\FrequencyLimiter;
 use app\components\GithubApi;
 use app\components\GitlabApi;
@@ -51,6 +52,8 @@ abstract class BaseApplication extends \yii\base\Application {
 	public $githubApi;
 	/** @var GitlabApi */
 	public $gitlabApi;
+	/** @var ForgejoApi */
+	public $forgejoApi;
 	/** @var ExtiverseApi */
 	public $extiverseApi;
 	/** @var WeblateApi */

@@ -23,20 +23,23 @@ use Github\ResultPager;
 use Http\Client\Common\Plugin\HeaderSetPlugin;
 use mindplay\readable;
 use Symfony\Component\HttpClient\HttplugClient;
+use Symfony\Contracts\HttpClient\Exception\HttpExceptionInterface;
 use Yii;
 use yii\base\Component;
 use yii\base\InvalidArgumentException;
 use function array_merge;
 use function count;
 use function in_array;
-use function strncmp;
+use function preg_match;
+use function strncasecmp;
+use function urlencode;
 
 /**
  * Class GithubApi.
  *
  * @author Robert Korulczyk <robert@korulczyk.pl>
  */
-final class GithubApi extends Component {
+final class GithubApi extends Component implements GitHostingApi {
 
 	public $authToken;
 	public $authPassword;
@@ -86,14 +89,72 @@ final class GithubApi extends Component {
 		}
 	}
 
-	public function getTagsUrl(string $repoUrl): string {
-		[$userName, $repoName] = $this->explodeRepoUrl($repoUrl);
-		return "https://github.com/$userName/$repoName/releases";
+	public function isSupportedRepository(string $repositoryUrl): bool {
+		return strncasecmp('https://github.com/', $repositoryUrl, 19) === 0
+			|| strncasecmp('git@github.com:', $repositoryUrl, 15) === 0;
 	}
 
-	public function getTagUrl(string $repoUrl, string $tagName): string {
-		[$userName, $repoName] = $this->explodeRepoUrl($repoUrl);
-		return "https://github.com/$userName/$repoName/releases/tag/$tagName";
+	public function normalizeRepositoryUrl(string $repositoryUrl): string {
+		// make sure that domain name has correct case - some extensions uses https://GitHub.com
+		if (strncasecmp('https://github.com/', $repositoryUrl, 19) === 0) {
+			return 'https://github.com/' . substr($repositoryUrl, 19);
+		}
+		if (strncasecmp('git@github.com:', $repositoryUrl, 15) === 0) {
+			return 'https://github.com/' . substr($repositoryUrl, 15);
+		}
+
+		throw new InvalidArgumentException('Invalid GitHub repo URL: ' . readable::value($repositoryUrl) . '.');
+	}
+
+	public function findTagsForCommit(string $repositoryUrl, string $commitHash): array {
+		$tags = [];
+		foreach ($this->getTags($repositoryUrl) as $tag) {
+			if ($tag['commit']['sha'] === $commitHash) {
+				$tags[] = $tag['name'];
+			}
+		}
+
+		return $tags;
+	}
+
+	public function generateRawUrl(string $repositoryUrl, string $file, string $ref): string {
+		[$userName, $repoName] = $this->explodeRepoUrl($repositoryUrl);
+		return "https://raw.githubusercontent.com/$userName/$repoName/$ref/$file";
+	}
+
+	public function parseRawUrl(string $url): ?array {
+		if (preg_match('/^https:\/\/raw\.githubusercontent\.com\/([^\/]+\/[^\/]+)\/([^\/]+)\/(.+)$/', $url, $matches)) {
+			return [
+				'repository' => "https://github.com/{$matches[1]}",
+				'branch' => $matches[2],
+				'file' => $matches[3],
+			];
+		}
+
+		return null;
+	}
+
+	public function listDirectoryFiles(string $repositoryUrl, string $path, string $ref): array {
+		[$userName, $repoName] = $this->explodeRepoUrl($repositoryUrl);
+		$apiUrl = "https://api.github.com/repos/$userName/$repoName/contents/" . trim($path, '/') . '?ref=' . urlencode($ref);
+		try {
+			$items = HttpClient::create()->request('GET', $apiUrl)->toArray();
+		} catch (HttpExceptionInterface $exception) {
+			throw new GithubApiException(
+				"Unable to list GitHub directory $apiUrl: {$exception->getMessage()}",
+				$exception->getCode(),
+				$exception
+			);
+		}
+
+		$files = [];
+		foreach ($items as $item) {
+			if (($item['type'] ?? null) === 'file') {
+				$files[] = $item['name'];
+			}
+		}
+
+		return $files;
 	}
 
 	public function getPullRequestUrl(string $repoUrl, int $number): string {
@@ -276,9 +337,9 @@ final class GithubApi extends Component {
 	}
 
 	public function explodeRepoUrl(string $repoUrl): array {
-		if (strncmp($repoUrl, 'https://github.com/', 19) === 0) {
+		if (strncasecmp($repoUrl, 'https://github.com/', 19) === 0) {
 			$path = trim(parse_url($repoUrl, PHP_URL_PATH), '/');
-		} elseif (strncmp($repoUrl, 'git@github.com:', 15) === 0) {
+		} elseif (strncasecmp($repoUrl, 'git@github.com:', 15) === 0) {
 			$path = trim(substr($repoUrl, 15), '/');
 		} else {
 			throw new InvalidArgumentException('Invalid GitHub repo URL: ' . readable::value($repoUrl) . '.');

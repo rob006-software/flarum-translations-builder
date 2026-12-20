@@ -17,6 +17,7 @@ use app\components\extensions\exceptions\InvalidPackageNameException;
 use app\components\extensions\exceptions\InvalidRepositoryUrlException;
 use app\components\extensions\exceptions\SoftFailureInterface;
 use app\components\extensions\exceptions\UnprocessableExtensionExceptionInterface;
+use app\components\GitHostingApi;
 use app\components\translations\YamlLoader;
 use app\helpers\HttpClient;
 use app\models\Extension;
@@ -41,7 +42,6 @@ use function in_array;
 use function is_array;
 use function reset;
 use function strlen;
-use function strncasecmp;
 use function strpos;
 use function strtotime;
 
@@ -340,54 +340,22 @@ final class ExtensionsRepository extends Component {
 	}
 
 	public function findBuiltInLanguages(string $repositoryUrl, string $ref, string $path): array {
-		$path = trim($path, '/');
+		$hostingApi = $this->findHostingApi($repositoryUrl);
+		if ($hostingApi === null) {
+			return [];
+		}
 
-		// Only GitHub and GitLab are supported; otherwise return empty array as requested.
-		if (!$this->isGithubRepo($repositoryUrl) && !$this->isGitlabRepo($repositoryUrl)) {
+		try {
+			$files = $hostingApi->listDirectoryFiles($repositoryUrl, trim($path, '/'), $ref);
+		} catch (UnprocessableExtensionExceptionInterface $exception) {
+			Yii::warning($exception->getMessage(), __METHOD__);
 			return [];
 		}
 
 		$languages = [];
-
-		if ($this->isGithubRepo($repositoryUrl)) {
-			[$userName, $repoName] = Yii::$app->githubApi->explodeRepoUrl($repositoryUrl);
-			$apiUrl = "https://api.github.com/repos/{$userName}/{$repoName}/contents/{$path}?ref=" . urlencode($ref);
-			try {
-				$items = $this->getClient()->request('GET', $apiUrl)->toArray();
-				foreach ($items as $item) {
-					if (($item['type'] ?? null) === 'file') {
-						$name = $item['name'] ?? '';
-						if (preg_match('/^([A-Za-z0-9_\-]+)\.(ya?ml)$/', $name, $m)) {
-							$languages[$this->normalizeLanguage($m[1])] = true;
-						}
-					}
-				}
-			} catch (HttpExceptionInterface $exception) {
-				Yii::warning(
-					"Unable to list GitHub directory for $repositoryUrl: {$exception->getMessage()}",
-					__METHOD__
-				);
-			}
-		}
-
-		if ($this->isGitlabRepo($repositoryUrl)) {
-			$projectId = urlencode(Yii::$app->gitlabApi->extractRepoName($repositoryUrl));
-			$apiUrl = "https://gitlab.com/api/v4/projects/{$projectId}/repository/tree?path=" . urlencode($path) . '&ref=' . urlencode($ref);
-			try {
-				$items = $this->getClient()->request('GET', $apiUrl)->toArray();
-				foreach ($items as $item) {
-					if (($item['type'] ?? null) === 'blob') {
-						$name = $item['name'] ?? '';
-						if (preg_match('/^([A-Za-z0-9_\-]+)\.(ya?ml)$/', $name, $m)) {
-							$languages[$this->normalizeLanguage($m[1])] = true;
-						}
-					}
-				}
-			} catch (HttpExceptionInterface $exception) {
-				Yii::warning(
-					"Unable to list GitLab directory for $repositoryUrl: {$exception->getMessage()}",
-					__METHOD__
-				);
+		foreach ($files as $name) {
+			if (preg_match('/^([A-Za-z0-9_\-]+)\.(ya?ml)$/', $name, $m)) {
+				$languages[$this->normalizeLanguage($m[1])] = true;
 			}
 		}
 
@@ -435,22 +403,7 @@ final class ExtensionsRepository extends Component {
 	}
 
 	public function findTagForCommit(string $repositoryUrl, string $commitHash): ?string {
-		$tags = [];
-		if ($this->isGithubRepo($repositoryUrl)) {
-			foreach (Yii::$app->githubApi->getTags($repositoryUrl) as $tag) {
-				if ($tag['commit']['sha'] === $commitHash) {
-					$tags[] = $tag['name'];
-				}
-			}
-		} elseif ($this->isGitlabRepo($repositoryUrl)) {
-			foreach (Yii::$app->gitlabApi->getTags($repositoryUrl) as $tag) {
-				if ($tag['commit']['id'] === $commitHash) {
-					$tags[] = $tag['name'];
-				}
-			}
-		} else {
-			throw new InvalidRepositoryUrlException('Invalid repository URL: ' . readable::value($repositoryUrl) . '.');
-		}
+		$tags = $this->getHostingApi($repositoryUrl)->findTagsForCommit($repositoryUrl, $commitHash);
 
 		// remove non-semver tags
 		$parser = new VersionParser();
@@ -473,69 +426,49 @@ final class ExtensionsRepository extends Component {
 		return Semver::rsort($tags)[0];
 	}
 
-	public function getTagsUrl(string $repositoryUrl): string {
-		if ($this->isGithubRepo($repositoryUrl)) {
-			return Yii::$app->githubApi->getTagsUrl($repositoryUrl);
-		}
-
-		if ($this->isGitlabRepo($repositoryUrl)) {
-			return Yii::$app->gitlabApi->getTagsUrl($repositoryUrl);
-		}
-
-		throw new InvalidRepositoryUrlException('Invalid repository URL: ' . readable::value($repositoryUrl) . '.');
-	}
-
-	public function getTagUrl(string $repositoryUrl, string $tagName): string {
-		if ($this->isGithubRepo($repositoryUrl)) {
-			return Yii::$app->githubApi->getTagUrl($repositoryUrl, $tagName);
-		}
-
-		if ($this->isGitlabRepo($repositoryUrl)) {
-			return Yii::$app->gitlabApi->getTagUrl($repositoryUrl, $tagName);
-		}
-
-		throw new InvalidRepositoryUrlException('Invalid repository URL: ' . readable::value($repositoryUrl) . '.');
-	}
-
 	private function generateRawUrl(string $repositoryUrl, string $file, string $branch): string {
-		$path = trim(parse_url($repositoryUrl, PHP_URL_PATH), '/');
-		if (substr($path, -4) === '.git') {
-			$path = substr($path, 0, -4);
-		}
-		if ($this->isGithubRepo($repositoryUrl)) {
-			return "https://raw.githubusercontent.com/{$path}/{$branch}/{$file}";
-		}
-		if ($this->isGitlabRepo($repositoryUrl)) {
-			return "https://gitlab.com/{$path}/raw/{$branch}/{$file}";
+		return $this->getHostingApi($repositoryUrl)->generateRawUrl($repositoryUrl, $file, $branch);
+	}
+
+	/**
+	 * @return GitHostingApi[]
+	 */
+	private function getHostingApis(): array {
+		return [
+			Yii::$app->githubApi,
+			Yii::$app->gitlabApi,
+			Yii::$app->forgejoApi,
+		];
+	}
+
+	public function findHostingApi(string $repositoryUrl): ?GitHostingApi {
+		foreach ($this->getHostingApis() as $hostingApi) {
+			if ($hostingApi->isSupportedRepository($repositoryUrl)) {
+				return $hostingApi;
+			}
 		}
 
-		throw new InvalidRepositoryUrlException('Invalid repository URL: ' . readable::value($repositoryUrl) . '.');
+		return null;
+	}
+
+	private function getHostingApi(string $repositoryUrl): GitHostingApi {
+		$hostingApi = $this->findHostingApi($repositoryUrl);
+		if ($hostingApi === null) {
+			throw new InvalidRepositoryUrlException('Invalid repository URL: ' . readable::value($repositoryUrl) . '.');
+		}
+
+		return $hostingApi;
 	}
 
 	public function isGithubRepo(string $url): bool {
-		return strncasecmp('https://github.com/', $url, 19) === 0 || strncasecmp('git@github.com:', $url, 15) === 0;
-	}
-
-	public function isGitlabRepo(string $url): bool {
-		return strncasecmp('https://gitlab.com/', $url, 19) === 0 || strncasecmp('git@gitlab.com:', $url, 15) === 0;
+		return Yii::$app->githubApi->isSupportedRepository($url);
 	}
 
 	public function parseRawUrl(string $url): ?array {
-		if (str_starts_with($url, 'https://raw.githubusercontent.com/')) {
-			if (preg_match('/^https:\/\/raw\.githubusercontent\.com\/([^\/]+\/[^\/]+)\/([^\/]+)\/(.+)$/', $url, $matches)) {
-				return [
-					'repository' => "https://github.com/{$matches[1]}",
-					'branch' => $matches[2],
-					'file' => $matches[3],
-				];
-			}
-		} elseif (strncasecmp($url, 'https://gitlab.com/', 19) === 0) {
-			if (preg_match('/^https:\/\/gitlab\.com\/([^\/]+\/[^\/]+)\/(?:-\/)?raw\/([^\/]+)\/(.+)$/', $url, $matches)) {
-				return [
-					'repository' => "https://gitlab.com/{$matches[1]}",
-					'branch' => $matches[2],
-					'file' => $matches[3],
-				];
+		foreach ($this->getHostingApis() as $hostingApi) {
+			$parsed = $hostingApi->parseRawUrl($url);
+			if ($parsed !== null) {
+				return $parsed;
 			}
 		}
 
@@ -548,8 +481,9 @@ final class ExtensionsRepository extends Component {
 			->toArray();
 		$results = [];
 		foreach ($response['packages'] as $name => ['repository' => $repository, 'abandoned' => $abandoned]) {
-			if ($this->isGithubRepo($repository) || $this->isGitlabRepo($repository)) {
-				$results[$name] = new ListResult($name, $repository, $abandoned);
+			$hostingApi = $this->findHostingApi($repository);
+			if ($hostingApi !== null) {
+				$results[$name] = new ListResult($name, $hostingApi->normalizeRepositoryUrl($repository), $abandoned);
 			} else {
 				Yii::$app->frequencyLimiter->run(
 					__METHOD__ . '#Unsupported repository: ' . readable::value($repository),
