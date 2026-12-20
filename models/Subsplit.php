@@ -16,6 +16,7 @@ namespace app\models;
 use app\components\readme\ReadmeGenerator;
 use app\components\release\ReleaseGenerator;
 use app\helpers\FlarumVersion;
+use app\helpers\StringHelper;
 use Dont\DontCall;
 use Dont\DontCallStatic;
 use Dont\DontGet;
@@ -27,10 +28,12 @@ use function arsort;
 use function basename;
 use function file_exists;
 use function file_get_contents;
+use function file_put_contents;
 use function in_array;
 use function is_array;
 use function json_decode;
 use function preg_match;
+use function strpos;
 use const JSON_THROW_ON_ERROR;
 
 /**
@@ -218,6 +221,40 @@ abstract class Subsplit {
 	abstract public function split(Translations $translations): void;
 
 	abstract public function createReadmeGenerator(Translations $translations): ReadmeGenerator;
+
+	/**
+	 * Updates translations status tables in `README.md` (between `<!-- {group}-extensions-list-start -->` and
+	 * `<!-- {group}-extensions-list-stop -->` markers). Does not update, commit or push repository.
+	 */
+	public function updateReadme(Translations $translations): void {
+		$path = $this->getDir() . '/README.md';
+		$readme = file_get_contents($path);
+		$changed = false;
+		foreach (ReadmeGenerator::GROUPS as $group) {
+			$start = "<!-- {$group}-extensions-list-start -->";
+			$end = "<!-- {$group}-extensions-list-stop -->";
+			if (strpos($readme, $start) === false || strpos($readme, $end) === false) {
+				continue;
+			}
+
+			$generator = $this->createReadmeGenerator($translations);
+			foreach ($translations->getExtensionsComponents() as $component) {
+				if ($this->isValidForComponent($component) && $this->hasTranslationForComponent($component)) {
+					$extension = Yii::$app->extensionsRepository->getExtension($component->getId());
+					if ($extension !== null && ReadmeGenerator::isValidForGroup($extension, $group)) {
+						$generator->addExtension($extension);
+					}
+				}
+			}
+
+			$changed = true;
+			$readme = StringHelper::replaceBetween($readme, $start, $end, $generator->generate());
+		}
+
+		if ($changed) {
+			file_put_contents($path, $readme);
+		}
+	}
 
 	/**
 	 * @return LanguageSubsplit[] Subsplit itself or its variants (for multi-language subsplit), which have Day.js

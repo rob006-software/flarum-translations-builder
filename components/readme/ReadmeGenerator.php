@@ -14,10 +14,12 @@ declare(strict_types=1);
 namespace app\components\readme;
 
 use app\models\Extension;
+use app\models\PremiumExtension;
 use Dont\DontCall;
 use Dont\DontCallStatic;
 use Dont\DontGet;
 use Dont\DontSet;
+use function in_array;
 
 /**
  * Class ReadmeGenerator.
@@ -31,7 +33,34 @@ abstract class ReadmeGenerator {
 	use DontGet;
 	use DontSet;
 
+	/** Groups of extensions lists in READMEs, used in `<!-- {group}-extensions-list-start -->` markers. */
+	public const GROUPS = [
+		'all',
+		'flarum',
+		'fof',
+		'various',
+		'premium',
+	];
+
 	private $extensions = [];
+
+	public static function isValidForGroup(Extension $extension, string $group): bool {
+		if ($group === 'all') {
+			return true;
+		}
+
+		if ($group === 'premium') {
+			return $extension instanceof PremiumExtension;
+		}
+		if ($extension instanceof PremiumExtension) {
+			return false;
+		}
+
+		if (in_array($group, ['flarum', 'fof'], true)) {
+			return $group === $extension->getVendor();
+		}
+		return !in_array($extension->getVendor(), ['flarum', 'fof'], true);
+	}
 
 	public function addExtension(Extension $extension): void {
 		$this->extensions[] = $extension;

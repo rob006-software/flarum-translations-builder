@@ -8,5 +8,4 @@
 ./yii translations/inherit --frequency=86400 --push;
 ./yii translations/split --frequency=21600 --push;
 ./yii readme/update --frequency=21600 --push;
-./yii readme/update-subsplits --frequency=21600 --push;
 ./yii extensions/detect-new 10 --frequency=21600 --push;

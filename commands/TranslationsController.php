@@ -103,10 +103,14 @@ final class TranslationsController extends ConsoleController {
 			try {
 				$repository->update();
 				$subsplit->split($translations);
-				$this->postProcessRepository(
+				$this->commitRepository(
 					$repository,
 					$subsplit->processCommitMessage($translations, 'Sync translations with main repository')
 				);
+				// update README in the same run, so release PR created below never misses status update
+				$subsplit->updateReadme($translations);
+				$this->commitRepository($repository, 'Update translations status in README');
+				$this->pushRepository($repository);
 				$subsplit->markAsProcessed($translations);
 				if ($subsplit->hasReleaseGenerator()) {
 					(new ReleasePullRequestGenerator($subsplit, $translations))->generate();
