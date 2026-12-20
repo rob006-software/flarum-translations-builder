@@ -17,6 +17,7 @@ use app\components\ConsoleController;
 use app\components\languages\LanguagePacksSummaryGenerator;
 use app\components\readme\AgentsInstructionsGenerator;
 use app\components\readme\ComposerJsonGenerator;
+use app\components\readme\ExtendPhpGenerator;
 use app\components\readme\LicenseSummaryGenerator;
 use app\components\readme\MainReadmeGenerator;
 use app\components\readme\SummaryGenerator;
@@ -283,6 +284,28 @@ final class ReadmeController extends ConsoleController {
 					: [];
 				$generator = new ComposerJsonGenerator($subsplit, $translations, $current);
 				file_put_contents($path, $generator->generate());
+			}
+		);
+	}
+
+	/**
+	 * Overwrites `extend.php` in language packs with version generated from builder config. Language packs with
+	 * `customExtendPhp` for current Flarum version are skipped. Not scheduled - run it manually after changing the
+	 * template or adding a language pack.
+	 */
+	public function actionUpdateExtend(array $subsplits = [], string $configFile = '@app/translations/config.php') {
+		$translations = $this->getTranslations($configFile);
+		$this->updateSubsplitsFiles(
+			$this->resolveSubsplits($translations, $subsplits),
+			ExtendPhpGenerator::FILE,
+			'Update extend.php',
+			static function (Subsplit $subsplit, Repository $repository) {
+				if ($subsplit->hasCustomExtendPhp()) {
+					echo Console::renderColoredString("%y{$subsplit->getId()}: custom extend.php - skipped.%n"), "\n";
+					return;
+				}
+				$generator = new ExtendPhpGenerator($subsplit);
+				file_put_contents($repository->getPath() . '/' . ExtendPhpGenerator::FILE, $generator->generate());
 			}
 		);
 	}

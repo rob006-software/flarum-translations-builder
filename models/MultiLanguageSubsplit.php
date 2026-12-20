@@ -33,6 +33,10 @@ final class MultiLanguageSubsplit extends Subsplit {
 	private $variants;
 	/** @var string[] */
 	private $variantsLabels;
+	/** @var string */
+	private $variantsLabel;
+	/** @var string[] */
+	private $variantsNativeNames;
 	/** @var LanguageSubsplit */
 	private $mainVariant;
 
@@ -41,12 +45,17 @@ final class MultiLanguageSubsplit extends Subsplit {
 	/**
 	 * @param string $language Main language - its variant is used as fallback for other variants.
 	 * @param LanguageSubsplit[] $variants
+	 * @param string[] $variantsLabels English names of variants (variant ID as key), used in README.
+	 * @param string $variantsLabel Native label of variant setting in admin panel.
+	 * @param string[] $variantsNativeNames Native names of variants (variant ID as key), used in admin panel.
 	 */
 	public function __construct(
 		string $id,
 		string $language,
 		array $variants,
 		array $variantsLabels,
+		string $variantsLabel,
+		array $variantsNativeNames,
 		string $repository,
 		string $branch,
 		string $path,
@@ -54,11 +63,14 @@ final class MultiLanguageSubsplit extends Subsplit {
 		array $maintainers,
 		array $weblateMaintainers,
 		?int $discussThreadId = null,
-		?string $localeCode = null
+		?string $localeCode = null,
+		array $customExtendPhp = []
 	) {
 		$this->language = $language;
 		$this->variants = $variants;
 		$this->variantsLabels = $variantsLabels;
+		$this->variantsLabel = $variantsLabel;
+		$this->variantsNativeNames = $variantsNativeNames;
 		foreach ($variants as $variant) {
 			if ($variant->getLanguage() === $language) {
 				$this->mainVariant = $variant;
@@ -68,14 +80,16 @@ final class MultiLanguageSubsplit extends Subsplit {
 			throw new InvalidConfigException('There is no variant for ' . readable::value($language) . " language in $id subsplit.");
 		}
 
-		parent::__construct($id, $repository, $branch, $path, $releaseVersion, $maintainers, $weblateMaintainers, $discussThreadId, $localeCode);
+		parent::__construct($id, $repository, $branch, $path, $releaseVersion, $maintainers, $weblateMaintainers, $discussThreadId, $localeCode, $customExtendPhp);
 	}
 
 	public static function createFromConfig(string $id, array $config, ?string $releaseVersion): Subsplit {
 		$variants = [];
 		$variantsLabels = [];
+		$variantsNativeNames = [];
 		foreach ($config['variants'] as $variantId => $variantConfig) {
 			$variantsLabels[$variantId] = $variantConfig['name'];
+			$variantsNativeNames[$variantId] = $variantConfig['nativeName'];
 			$variants[$variantId] = new LanguageSubsplit(
 				$variantId,
 				$variantConfig['language'],
@@ -96,6 +110,8 @@ final class MultiLanguageSubsplit extends Subsplit {
 			$config['language'],
 			$variants,
 			$variantsLabels,
+			$config['variantsLabel'],
+			$variantsNativeNames,
 			$config['repository'],
 			$config['branch'],
 			$config['path'],
@@ -103,7 +119,8 @@ final class MultiLanguageSubsplit extends Subsplit {
 			$config['maintainers'],
 			$config['weblateMaintainers'],
 			$config['discussThreadId'] ?? null,
-			$config['localeCode'] ?? null
+			$config['localeCode'] ?? null,
+			$config['customExtendPhp'] ?? []
 		);
 	}
 
@@ -204,6 +221,28 @@ final class MultiLanguageSubsplit extends Subsplit {
 		}
 
 		return array_merge([], ...$targets);
+	}
+
+	/**
+	 * @return string Native label of variant setting in admin panel (like "Sprachstil").
+	 */
+	public function getVariantsLabel(): string {
+		return $this->variantsLabel;
+	}
+
+	/**
+	 * @return string[] Native names of variants (like "Formell") with variant ID as key, in config order.
+	 */
+	public function getVariantsNativeNames(): array {
+		return $this->variantsNativeNames;
+	}
+
+	/**
+	 * @return string ID of main variant (variant of main language) - default variant in admin panel.
+	 */
+	public function getMainVariantId(): string {
+		// do not use `getMainVariant()` - it acquires repository lock
+		return $this->mainVariant->getId();
 	}
 
 	public function getVariants(): array {

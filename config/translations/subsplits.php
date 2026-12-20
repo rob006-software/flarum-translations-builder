@@ -11,6 +11,7 @@
 
 declare(strict_types=1);
 
+use app\helpers\FlarumVersion;
 use app\models\LanguageSubsplit;
 use app\models\MultiLanguageSubsplit;
 
@@ -162,16 +163,19 @@ return [
 		'maintainers' => ['Kakifrucht', 'claudiush'],
 		'weblateMaintainers' => ['Kakifrucht', 'Claudius'],
 		'discussThreadId' => 2648,
+		'variantsLabel' => 'Sprachstil',
 		'variants' => [
 			'informal' => [
 				'name' => 'Standard',
 				'language' => 'de',
+				'nativeName' => 'Standard',
 				'path' => '/locale/informal',
 				'dayjsLocale' => 'de',
 			],
 			'formal' => [
 				'name' => 'Formal',
 				'language' => 'de@formal',
+				'nativeName' => 'Formell',
 				'path' => '/locale/formal',
 				'dayjsLocale' => 'de',
 			],
@@ -205,16 +209,19 @@ return [
 		'maintainers' => ['iamdarkle', 'jslirola'],
 		'weblateMaintainers' => ['Darkle', 'jslirola'],
 		'discussThreadId' => 26792,
+		'variantsLabel' => 'Preferencia',
 		'variants' => [
 			'informal' => [
 				'name' => 'Informal',
 				'language' => 'es',
+				'nativeName' => 'Informal',
 				'path' => '/locale/informal',
 				'dayjsLocale' => 'es',
 			],
 			'formal' => [
 				'name' => 'Formal',
 				'language' => 'es@formal',
+				'nativeName' => 'Formal',
 				'path' => '/locale/formal',
 				'dayjsLocale' => 'es',
 			],
@@ -879,6 +886,8 @@ return [
 		'maintainers' => ['thatsgolden'],
 		'weblateMaintainers' => ['Golden'],
 		'discussThreadId' => 22690,
+		// 1.x has custom `extend.php` (Google Fonts, admin settings) - kept for BC until 1.x is discontinued
+		'customExtendPhp' => [FlarumVersion::V1],
 	],
 	'zh_Hant' => [
 		'class' => LanguageSubsplit::class,

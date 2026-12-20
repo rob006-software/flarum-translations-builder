@@ -105,6 +105,7 @@ earlier when its input changes. `./cron` runs its steps sequentially - see the s
 * `readme/update-git-files` - when adding a language pack or changing the `.gitattributes`/`.gitignore` template.
 * `readme/update-composer` - when adding a language pack, changing the `composer.json` template, maintainers,
   `discussThreadId` or language names/direction.
+* `readme/update-extend` - when adding a language pack or changing the `extend.php` template.
 * `translations/update-dayjs` - from time to time, to pick up Day.js locale fixes.
 
 
@@ -204,6 +205,7 @@ components that no longer exist) are not removed immediately:
 ./yii readme/update-agents [subsplitIds] [--push]
 ./yii readme/update-git-files [subsplitIds] [--push]
 ./yii readme/update-composer [subsplitIds] [--push]
+./yii readme/update-extend [subsplitIds] [--push]
 ```
 
 * `readme/update` - updates translations repo: extensions and language lists in `README.md` (between
@@ -226,6 +228,11 @@ components that no longer exist) are not removed immediately:
   version from `metadata/versions.json`). Only the `flarum/core` constraint and the icon are preserved from the
   existing file. `localeCode` (default: subsplit ID) must never change - forums store it in settings. Files are
   outside of `locale/`, so they never trigger a release.
+* `readme/update-extend` - overwrites `extend.php` in each language pack (`ExtendPhpGenerator`): `LanguagePack`
+  extender, or `LanguagePackWithVariants` from `flarum-lang/utils` for multi-language packs (label from
+  `variantsLabel`, variant names from `nativeName` of each variant, default variant = variant of main `language`).
+  Packs with the current Flarum version in `customExtendPhp` (zh_Hans on 1.x) are skipped. Files are outside of
+  `locale/`, so they never trigger a release.
 
 ### `extensions/*` - new extensions
 

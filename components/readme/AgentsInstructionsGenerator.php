@@ -84,6 +84,7 @@ final class AgentsInstructionsGenerator {
 		$mapping = implode("\n", $mapping);
 		$weblateLinks = implode(', ', $weblateLinks);
 		$dayjs = $this->generateDayjsSection();
+		$generatedFiles = $this->generateGeneratedFilesList();
 		$marker = self::MARKER;
 
 		return <<<MD
@@ -106,9 +107,24 @@ final class AgentsInstructionsGenerator {
 
 			People who prefer to translate in the browser can use Weblate: $weblateLinks (AI agents can't access it).
 			$dayjs
-			`CHANGELOG.md`, the translation status in `README.md`, `AGENTS.md`, `CLAUDE.md`, `.gitattributes` and `.gitignore`
-			are also generated. Other files (like `composer.json` or `extend.php`) are maintained in this repository as usual.
+			$generatedFiles
 
+			MD;
+	}
+
+	private function generateGeneratedFilesList(): string {
+		if ($this->subsplit->hasCustomExtendPhp()) {
+			return <<<MD
+				`CHANGELOG.md`, the translation status in `README.md`, `AGENTS.md`, `CLAUDE.md`, `.gitattributes`, `.gitignore` and
+				`composer.json` are also generated. Other files (like `extend.php` or `LICENSE`) are maintained in this repository
+				as usual.
+				MD;
+		}
+
+		return <<<MD
+			`CHANGELOG.md`, the translation status in `README.md`, `AGENTS.md`, `CLAUDE.md`, `.gitattributes`, `.gitignore`,
+			`composer.json` and `extend.php` are also generated. Other files (like `LICENSE`) are maintained in this repository
+			as usual.
 			MD;
 	}
 
