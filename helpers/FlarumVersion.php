@@ -27,6 +27,15 @@ class FlarumVersion {
 
 	public const LATEST = self::V2;
 
+	/**
+	 * Versions supported by language packs, from the oldest one. Remove old version from this list when it is no longer
+	 * supported - READMEs of language packs will stop mentioning it after running `readme/update-subsplits`.
+	 */
+	public const SUPPORTED = [
+		self::V1,
+		self::V2,
+	];
+
 	public static function version(): string {
 		return Yii::$app->params['flarumVersion'];
 	}
@@ -40,8 +49,11 @@ class FlarumVersion {
 		}
 	}
 
-	public static function branch(): string {
-		switch (Yii::$app->params['flarumVersion']) {
+	/**
+	 * @param string|null $version One of version constants, `null` for current version.
+	 */
+	public static function branch(?string $version = null): string {
+		switch ($version ?? self::version()) {
 			case self::V2:
 				return 'flarum2';
 			case self::V1:
@@ -58,8 +70,11 @@ class FlarumVersion {
 		}
 	}
 
-	public static function lineName(): string {
-		switch (Yii::$app->params['flarumVersion']) {
+	/**
+	 * @param string|null $version One of version constants, `null` for current version.
+	 */
+	public static function lineName(?string $version = null): string {
+		switch ($version ?? self::version()) {
 			case self::V2:
 				return '2.x';
 			case self::V1:
@@ -77,11 +92,12 @@ class FlarumVersion {
 	}
 
 	/**
+	 * @param string|null $version One of version constants, `null` for current version.
 	 * @return string Major and minor version used for the first release of a new language pack.
 	 * @see Translations::getReleaseVersion()
 	 */
-	public static function defaultReleaseVersion(): string {
-		switch (Yii::$app->params['flarumVersion']) {
+	public static function defaultReleaseVersion(?string $version = null): string {
+		switch ($version ?? self::version()) {
 			case self::V2:
 				return '2.0';
 			case self::V1:

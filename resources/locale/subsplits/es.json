@@ -1,5 +1,17 @@
 {
     "changelog": {
         "general-changes": "Cambios generales"
+    },
+    "readme": {
+        "current-version": "Estás viendo el paquete de idioma para **Flarum {version}**. Puedes comprobar qué versión usa tu foro en la página principal del panel de administración.",
+        "other-version": "¿Tu foro usa Flarum {version}? [Ir al paquete de idioma para Flarum {version}]({url}).",
+        "maintained": "Este paquete de idioma lo mantienen: {maintainers}. Las nuevas versiones se publican cuando un mantenedor las aprueba, o automáticamente al cabo de una semana aproximadamente si nadie responde.",
+        "unmaintained": "**Este paquete de idioma no tiene mantenedor.** Nadie revisa las traducciones y las nuevas versiones se publican automáticamente al cabo de una semana aproximadamente.",
+        "unmaintained-help": "Si hablas este idioma y quieres encargarte de este paquete de idioma, escribe en [esta discusión]({url}).",
+        "status-table": {
+            "header-extension": "Extensión",
+            "header-status": "Estado",
+            "label-translation-status": "Estado de la traducción"
+        }
     }
 }

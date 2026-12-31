@@ -20,6 +20,11 @@
         "major-warning": "Ta wersja usuwa wsparcie dla starszych wersji Flarum oraz starszych wersji niektórych rozszerzeń. Przed aktualizacją upewnij się, że twoje forum jest aktualne i korzysta z najnowszych wersji rozszerzeń."
     },
     "readme": {
+        "current-version": "Przeglądasz paczkę językową dla **Flarum {version}**. Wersję używaną przez twoje forum możesz sprawdzić w kokpicie panelu administracyjnego.",
+        "other-version": "Twoje forum używa Flarum {version}? [Przejdź do paczki językowej dla Flarum {version}]({url}).",
+        "maintained": "Tą paczką językową opiekują się: {maintainers}. Nowe wersje są publikowane po zatwierdzeniu przez opiekuna albo automatycznie po około tygodniu, jeśli nikt nie zareaguje.",
+        "unmaintained": "**Ta paczka językowa nie ma opiekuna.** Nikt nie sprawdza jej tłumaczeń, a nowe wersje są publikowane automatycznie po około tygodniu.",
+        "unmaintained-help": "Jeśli znasz ten język i chcesz zaopiekować się tą paczką językową, napisz w [tej dyskusji]({url}).",
         "status-table": {
             "header-extension": "Rozszerzenie",
             "header-status": "Status",

@@ -1,1 +1,14 @@
-{}
+{
+    "readme": {
+        "current-version": "Je bekijkt het taalpakket voor **Flarum {version}**. Welke versie je forum gebruikt, zie je op het dashboard van het beheerderspaneel.",
+        "other-version": "Gebruikt je forum Flarum {version}? [Ga naar het taalpakket voor Flarum {version}]({url}).",
+        "maintained": "Dit taalpakket wordt onderhouden door {maintainers}. Nieuwe versies worden uitgebracht nadat een beheerder ze heeft goedgekeurd, of automatisch na ongeveer een week als niemand reageert.",
+        "unmaintained": "**Dit taalpakket heeft geen beheerder.** Niemand controleert de vertalingen en nieuwe versies worden na ongeveer een week automatisch uitgebracht.",
+        "unmaintained-help": "Spreek je deze taal en wil je voor dit taalpakket zorgen? Schrijf dan in [deze discussie]({url}).",
+        "status-table": {
+            "header-extension": "Extensie",
+            "header-status": "Status",
+            "label-translation-status": "Vertaalstatus"
+        }
+    }
+}

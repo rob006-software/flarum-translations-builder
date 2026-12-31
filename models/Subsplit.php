@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace app\models;
 
 use app\components\readme\ReadmeGenerator;
+use app\components\readme\ReadmeSectionsGenerator;
 use app\components\release\ReleaseGenerator;
 use app\helpers\FlarumVersion;
 use app\helpers\StringHelper;
@@ -29,6 +30,7 @@ use function basename;
 use function file_exists;
 use function file_get_contents;
 use function file_put_contents;
+use function glob;
 use function in_array;
 use function is_array;
 use function json_decode;
@@ -220,16 +222,38 @@ abstract class Subsplit {
 
 	abstract public function split(Translations $translations): void;
 
-	abstract public function createReadmeGenerator(Translations $translations): ReadmeGenerator;
+	abstract public function createReadmeGenerator(SubsplitLocale $locale): ReadmeGenerator;
 
 	/**
-	 * Updates translations status tables in `README.md` (between `<!-- {group}-extensions-list-start -->` and
-	 * `<!-- {group}-extensions-list-stop -->` markers). Does not update, commit or push repository.
+	 * @return SubsplitLocale[] Locales of README files indexed by file path: `README.md` is always in English, optional
+	 * translated copies (like `README-pl.md`) use phrases from `resources/locale/subsplits/`.
+	 */
+	public function getReadmeFiles(): array {
+		$files = [$this->getDir() . '/README.md' => $this->getDefaultLocale()];
+		foreach (glob($this->getDir() . '/README-*.md') as $path) {
+			$files[$path] = $this->getLocale();
+		}
+
+		return $files;
+	}
+
+	/**
+	 * Updates generated parts of README files: translations status tables (between
+	 * `<!-- {group}-extensions-list-start -->` and `<!-- {group}-extensions-list-stop -->` markers) and sections
+	 * supported by {@see ReadmeSectionsGenerator}. Does not update, commit or push repository.
 	 */
 	public function updateReadme(Translations $translations): void {
-		$path = $this->getDir() . '/README.md';
-		$readme = file_get_contents($path);
-		$changed = false;
+		foreach ($this->getReadmeFiles() as $path => $locale) {
+			$readme = file_get_contents($path);
+			$updated = $this->updateReadmeStatus($translations, $readme, $locale);
+			$updated = (new ReadmeSectionsGenerator($this, $translations, $locale))->update($updated);
+			if ($updated !== $readme) {
+				file_put_contents($path, $updated);
+			}
+		}
+	}
+
+	private function updateReadmeStatus(Translations $translations, string $readme, SubsplitLocale $locale): string {
 		foreach (ReadmeGenerator::GROUPS as $group) {
 			$start = "<!-- {$group}-extensions-list-start -->";
 			$end = "<!-- {$group}-extensions-list-stop -->";
@@ -237,7 +261,7 @@ abstract class Subsplit {
 				continue;
 			}
 
-			$generator = $this->createReadmeGenerator($translations);
+			$generator = $this->createReadmeGenerator($locale);
 			foreach ($translations->getExtensionsComponents() as $component) {
 				if ($this->isValidForComponent($component) && $this->hasTranslationForComponent($component)) {
 					$extension = Yii::$app->extensionsRepository->getExtension($component->getId());
@@ -247,13 +271,10 @@ abstract class Subsplit {
 				}
 			}
 
-			$changed = true;
 			$readme = StringHelper::replaceBetween($readme, $start, $end, $generator->generate());
 		}
 
-		if ($changed) {
-			file_put_contents($path, $readme);
-		}
+		return $readme;
 	}
 
 	/**

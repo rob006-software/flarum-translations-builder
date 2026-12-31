@@ -226,6 +226,14 @@ class Repository {
 		return $this->remote;
 	}
 
+	/**
+	 * @return string Name of the remote tracked by current branch - it does not have to be `origin` (e.g. if repository
+	 * was cloned from fork).
+	 */
+	public function getRemoteName(): string {
+		return trim($this->git->run('config', ["branch.{$this->getCurrentBranch()}.remote"]));
+	}
+
 	public function getBranch(): string {
 		return $this->branch;
 	}

@@ -5,6 +5,11 @@
         "version": "Verzia {version}"
     },
     "readme": {
+        "current-version": "Prezeráte si jazykový balík pre **Flarum {version}**. Akú verziu používa vaše fórum, zistíte na hlavnom paneli v administrácii.",
+        "other-version": "Používa vaše fórum Flarum {version}? [Prejsť na jazykový balík pre Flarum {version}]({url}).",
+        "maintained": "Správcovia tohto jazykového balíka: {maintainers}. Nové verzie vychádzajú po schválení správcom, alebo automaticky asi po týždni, ak nikto nezareaguje.",
+        "unmaintained": "**Tento jazykový balík nemá správcu.** Preklady nikto nekontroluje a nové verzie vychádzajú automaticky asi po týždni.",
+        "unmaintained-help": "Ak ovládate tento jazyk a chcete sa o tento jazykový balík starať, napíšte do [tejto diskusie]({url}).",
         "status-table": {
             "header-status": "Stav",
             "label-translation-status": "Stav prekladu",

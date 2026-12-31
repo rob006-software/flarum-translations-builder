@@ -5,6 +5,11 @@
         "version": "バージョン {version}"
     },
     "readme": {
+        "current-version": "**Flarum {version}** 用の言語パックを表示しています。フォーラムで使用しているバージョンは、管理画面のダッシュボードで確認できます。",
+        "other-version": "フォーラムで Flarum {version} を使用していますか？[Flarum {version} 用の言語パックへ移動]({url})。",
+        "maintained": "この言語パックのメンテナー: {maintainers}。新しいバージョンはメンテナーの承認後に公開されます。誰も対応しない場合は、約 1 週間後に自動的に公開されます。",
+        "unmaintained": "**この言語パックにはメンテナーがいません。** 翻訳を確認する人はおらず、新しいバージョンは約 1 週間後に自動的に公開されます。",
+        "unmaintained-help": "この言語が分かり、この言語パックを担当したい方は、[こちらのディスカッション]({url})に書き込んでください。",
         "status-table": {
             "header-status": "状況",
             "label-translation-status": "翻訳状況",

@@ -1,1 +1,14 @@
-{}
+{
+    "readme": {
+        "current-version": "Du tittar på språkpaketet för **Flarum {version}**. Vilken version ditt forum använder ser du på adminpanelens startsida.",
+        "other-version": "Använder ditt forum Flarum {version}? [Gå till språkpaketet för Flarum {version}]({url}).",
+        "maintained": "Det här språkpaketet underhålls av {maintainers}. Nya versioner publiceras när en ansvarig har godkänt dem, eller automatiskt efter ungefär en vecka om ingen svarar.",
+        "unmaintained": "**Det här språkpaketet har ingen ansvarig.** Ingen granskar översättningarna, och nya versioner publiceras automatiskt efter ungefär en vecka.",
+        "unmaintained-help": "Om du talar det här språket och vill ta hand om språkpaketet kan du skriva i [den här diskussionen]({url}).",
+        "status-table": {
+            "header-extension": "Tillägg",
+            "header-status": "Status",
+            "label-translation-status": "Översättningsstatus"
+        }
+    }
+}

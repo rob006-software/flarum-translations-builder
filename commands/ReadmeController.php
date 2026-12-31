@@ -157,9 +157,10 @@ final class ReadmeController extends ConsoleController {
 	}
 
 	/**
-	 * Updates translations status in `README.md` of language packs. `translations/split` does the same for each
-	 * synced language pack, so this command is not scheduled - run it manually after changing README templates or
-	 * locale files in `resources/locale/subsplits/`.
+	 * Updates generated parts of `README.md` and its translated copies (like `README-pl.md`) in language packs:
+	 * translations status, links to other Flarum versions, required Flarum version, maintainers and install commands.
+	 * `translations/split` does the same for each synced language pack, so this command is not scheduled - run it
+	 * manually after changing maintainers, supported Flarum versions or locale files in `resources/locale/subsplits/`.
 	 */
 	public function actionUpdateSubsplits(array $subsplits = [], string $configFile = '@app/translations/config.php') {
 		$translations = $this->getTranslations($configFile);
@@ -195,7 +196,7 @@ final class ReadmeController extends ConsoleController {
 			try {
 				$repository->update();
 				$subsplit->updateReadme($translations);
-				$this->postProcessRepository($repository, 'Update translations status in README');
+				$this->postProcessRepository($repository, 'Update README');
 			} catch (Throwable $exception) {
 				$hasErrors = true;
 				$this->reportError($subsplit, $exception);

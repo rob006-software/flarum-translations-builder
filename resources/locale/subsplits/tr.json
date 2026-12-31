@@ -5,6 +5,11 @@
         "version": "Sürüm {version}"
     },
     "readme": {
+        "current-version": "**Flarum {version}** için dil paketini görüntülüyorsunuz. Forumunuzun hangi sürümü kullandığını yönetim panelinin gösterge panelinden kontrol edebilirsiniz.",
+        "other-version": "Forumunuz Flarum {version} mi kullanıyor? [Flarum {version} dil paketine gidin]({url}).",
+        "maintained": "Bu dil paketinin sorumluları: {maintainers}. Yeni sürümler bir sorumlu onayladıktan sonra yayımlanır; kimse yanıt vermezse yaklaşık bir hafta sonra otomatik olarak yayımlanır.",
+        "unmaintained": "**Bu dil paketinin sorumlusu yok.** Çevirileri kimse incelemiyor ve yeni sürümler yaklaşık bir hafta sonra otomatik olarak yayımlanıyor.",
+        "unmaintained-help": "Bu dili biliyorsanız ve bu dil paketiyle ilgilenmek istiyorsanız [bu tartışmaya]({url}) yazın.",
         "status-table": {
             "header-status": "Durum",
             "label-translation-status": "Çeviri durumu",

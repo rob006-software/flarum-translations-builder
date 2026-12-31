@@ -1,1 +1,14 @@
-{}
+{
+    "readme": {
+        "current-version": "Siz **Flarum {version}** üçün dil paketinə baxırsınız. Forumunuzun hansı versiyadan istifadə etdiyini admin panelinin əsas səhifəsində yoxlaya bilərsiniz.",
+        "other-version": "Forumunuz Flarum {version} istifadə edir? [Flarum {version} üçün dil paketinə keçin]({url}).",
+        "maintained": "Bu dil paketinə məsul şəxslər: {maintainers}. Yeni versiyalar məsul şəxs təsdiqlədikdən sonra dərc olunur, heç kim cavab verməzsə, təxminən bir həftə sonra avtomatik dərc olunur.",
+        "unmaintained": "**Bu dil paketinin məsul şəxsi yoxdur.** Tərcümələri heç kim yoxlamır və yeni versiyalar təxminən bir həftə sonra avtomatik dərc olunur.",
+        "unmaintained-help": "Bu dili bilirsinizsə və bu dil paketi ilə məşğul olmaq istəyirsinizsə, [bu müzakirədə]({url}) yazın.",
+        "status-table": {
+            "header-extension": "Genişləndirmə",
+            "header-status": "Vəziyyət",
+            "label-translation-status": "Tərcümə vəziyyəti"
+        }
+    }
+}

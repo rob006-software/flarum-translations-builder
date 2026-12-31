@@ -20,6 +20,11 @@
 		"major-warning": "This version removes support for older versions of Flarum and some outdated extensions. Before updating make sure you're using the most recent versions of Flarum and extensions."
 	},
 	"readme": {
+		"current-version": "You are viewing the language pack for **Flarum {version}**. You can check which version your forum uses on the dashboard of the admin panel.",
+		"other-version": "Does your forum use Flarum {version}? [Go to the language pack for Flarum {version}]({url}).",
+		"maintained": "This language pack is maintained by {maintainers}. New versions are published after a maintainer approves them, or automatically after about a week if nobody responds.",
+		"unmaintained": "**This language pack has no maintainer.** Nobody reviews its translations, and new versions are published automatically after about a week.",
+		"unmaintained-help": "If you speak this language and want to look after this language pack, write in [this discussion]({url}).",
 		"status-table": {
 			"header-extension": "Extension",
 			"header-status": "Status",

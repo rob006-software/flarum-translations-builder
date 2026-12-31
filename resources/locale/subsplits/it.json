@@ -14,5 +14,17 @@
 		"version": "Versione {version}",
 		"to-update": "Per aggiornare eseguire questi comandi:",
 		"major-warning": "Questa versione rimuove il supporto per le versioni precedenti di Flarum e alcune estensioni obsolete. Prima di aggiornare assicurati di utilizzare le versioni più recenti di Flarum e delle estensioni."
+	},
+	"readme": {
+		"current-version": "Stai visualizzando il pacchetto linguistico per **Flarum {version}**. Puoi controllare quale versione usa il tuo forum nella dashboard del pannello di amministrazione.",
+		"other-version": "Il tuo forum usa Flarum {version}? [Vai al pacchetto linguistico per Flarum {version}]({url}).",
+		"maintained": "Questo pacchetto linguistico è curato da {maintainers}. Le nuove versioni vengono pubblicate dopo l'approvazione di un manutentore, oppure automaticamente dopo circa una settimana se nessuno risponde.",
+		"unmaintained": "**Questo pacchetto linguistico non ha un manutentore.** Nessuno controlla le traduzioni e le nuove versioni vengono pubblicate automaticamente dopo circa una settimana.",
+		"unmaintained-help": "Se parli questa lingua e vuoi occuparti di questo pacchetto linguistico, scrivi in [questa discussione]({url}).",
+		"status-table": {
+			"header-extension": "Estensione",
+			"header-status": "Stato",
+			"label-translation-status": "Stato della traduzione"
+		}
 	}
 }

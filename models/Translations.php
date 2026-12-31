@@ -108,6 +108,7 @@ final class Translations {
 	private $repository;
 
 	private $_sourcesContents = [];
+	private $_versionsMetadata = [];
 
 	public function __construct(string $repository, string $branch, array $config) {
 		$this->repository = [$repository, $branch, $config['dir']];
@@ -251,6 +252,37 @@ final class Translations {
 		}
 
 		return $this->releaseVersions[$subsplitId];
+	}
+
+	/**
+	 * @return string|null Branch used by subsplit for given Flarum version, or `null` if subsplit does not support it.
+	 */
+	public function getSubsplitBranch(string $subsplitId, string $flarumVersion): ?string {
+		return $this->getVersionMetadata($flarumVersion, 'branches')[$subsplitId] ?? null;
+	}
+
+	/**
+	 * @return string Major version of subsplit releases for given Flarum version.
+	 */
+	public function getSubsplitMajorVersion(string $subsplitId, string $flarumVersion): string {
+		$version = $this->getVersionMetadata($flarumVersion, 'versions')[$subsplitId]
+			?? FlarumVersion::defaultReleaseVersion($flarumVersion);
+		return explode('.', $version, 2)[0];
+	}
+
+	/**
+	 * Reads metadata directly from the remote branch of given Flarum version, since working copy contains files only
+	 * for the current version.
+	 */
+	private function getVersionMetadata(string $flarumVersion, string $name): array {
+		if (!isset($this->_versionsMetadata[$flarumVersion][$name])) {
+			$repository = $this->getRepository();
+			$reference = $repository->getRemoteName() . '/' . FlarumVersion::branch($flarumVersion);
+			$content = $repository->getFileContent($reference, "metadata/$name.json");
+			$this->_versionsMetadata[$flarumVersion][$name] = json_decode($content, true, 512, JSON_THROW_ON_ERROR);
+		}
+
+		return $this->_versionsMetadata[$flarumVersion][$name];
 	}
 
 	/**

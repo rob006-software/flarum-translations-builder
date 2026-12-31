@@ -20,6 +20,11 @@
         "major-warning": "Ez a verzió eltávolítja a régi Flarum verziók és egyes elavult bővítmények támogatását. A frissítés előtt győződjön meg róla, hogy a Flarum és a bővítmények legfrissebb verzióját használja."
     },
     "readme": {
+        "current-version": "Ön a **Flarum {version}** nyelvi csomagját látja. A fórum által használt verziót az adminisztrációs felület vezérlőpultján ellenőrizheti.",
+        "other-version": "A fóruma Flarum {version} verziót használ? [Ugrás a Flarum {version} nyelvi csomagjához]({url}).",
+        "maintained": "A nyelvi csomag karbantartói: {maintainers}. Az új verziók egy karbantartó jóváhagyása után jelennek meg, vagy ha senki sem válaszol, körülbelül egy hét múlva automatikusan.",
+        "unmaintained": "**Ennek a nyelvi csomagnak nincs karbantartója.** A fordításokat senki sem ellenőrzi, és az új verziók körülbelül egy hét múlva automatikusan megjelennek.",
+        "unmaintained-help": "Ha beszéli ezt a nyelvet, és szeretne foglalkozni ezzel a nyelvi csomaggal, írjon [ebben a beszélgetésben]({url}).",
         "status-table": {
             "header-extension": "Bővítmény",
             "header-status": "Állapot",

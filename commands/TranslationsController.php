@@ -109,7 +109,7 @@ final class TranslationsController extends ConsoleController {
 				);
 				// update README in the same run, so release PR created below never misses status update
 				$subsplit->updateReadme($translations);
-				$this->commitRepository($repository, 'Update translations status in README');
+				$this->commitRepository($repository, 'Update README');
 				$this->pushRepository($repository);
 				$subsplit->markAsProcessed($translations);
 				if ($subsplit->hasReleaseGenerator()) {
@@ -157,8 +157,10 @@ final class TranslationsController extends ConsoleController {
 			function (Subsplit $subsplit, Repository $repository) use ($provider, $version) {
 				$changed = false;
 				$hasReadmeLink = false;
-				$readmePath = $repository->getPath() . '/README.md';
-				$readme = file_get_contents($readmePath);
+				$readmes = [];
+				foreach ($subsplit->getReadmeFiles() as $path => $_) {
+					$readmes[$path] = file_get_contents($path);
+				}
 				foreach ($subsplit->getDayjsTargets() as $target) {
 					$locale = $target->getDayjsLocale();
 					$generator = new DayjsConfigGenerator($version, $locale, $provider->getLocaleScript($version, $locale));
@@ -169,17 +171,21 @@ final class TranslationsController extends ConsoleController {
 
 					$changed = true;
 					file_put_contents($configPath, $generator->generate());
-					$updatedReadme = $generator->updateReadme($readme);
-					if ($updatedReadme !== null) {
-						$readme = $updatedReadme;
-						$hasReadmeLink = true;
+					foreach ($readmes as $path => $readme) {
+						$updatedReadme = $generator->updateReadme($readme);
+						if ($updatedReadme !== null) {
+							$readmes[$path] = $updatedReadme;
+							$hasReadmeLink = true;
+						}
 					}
 				}
 
 				if ($changed) {
-					file_put_contents($readmePath, $readme);
+					foreach ($readmes as $path => $readme) {
+						file_put_contents($path, $readme);
+					}
 					if (!$hasReadmeLink) {
-						echo Console::renderColoredString("%y{$subsplit->getId()}: README.md does not contain link to Day.js locale source.%n"), "\n";
+						echo Console::renderColoredString("%y{$subsplit->getId()}: README does not contain link to Day.js locale source.%n"), "\n";
 					}
 				}
 				if ($this->verbose) {

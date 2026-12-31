@@ -115,16 +115,16 @@ final class AgentsInstructionsGenerator {
 	private function generateGeneratedFilesList(): string {
 		if ($this->subsplit->hasCustomExtendPhp()) {
 			return <<<MD
-				`CHANGELOG.md`, the translation status in `README.md`, `AGENTS.md`, `CLAUDE.md`, `.gitattributes`, `.gitignore` and
-				`composer.json` are also generated. Other files (like `extend.php` or `LICENSE`) are maintained in this repository
-				as usual.
+				`CHANGELOG.md`, parts of `README*.md` between `<!-- *-start -->` and `<!-- *-stop -->` comments, `AGENTS.md`,
+				`CLAUDE.md`, `.gitattributes`, `.gitignore` and `composer.json` are also generated. Other files (like `extend.php` or
+				`LICENSE`) are maintained in this repository as usual.
 				MD;
 		}
 
 		return <<<MD
-			`CHANGELOG.md`, the translation status in `README.md`, `AGENTS.md`, `CLAUDE.md`, `.gitattributes`, `.gitignore`,
-			`composer.json` and `extend.php` are also generated. Other files (like `LICENSE`) are maintained in this repository
-			as usual.
+			`CHANGELOG.md`, parts of `README*.md` between `<!-- *-start -->` and `<!-- *-stop -->` comments, `AGENTS.md`,
+			`CLAUDE.md`, `.gitattributes`, `.gitignore`, `composer.json` and `extend.php` are also generated. Other files (like `LICENSE`)
+			are maintained in this repository as usual.
 			MD;
 	}
 

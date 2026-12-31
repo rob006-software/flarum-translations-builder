@@ -198,8 +198,8 @@ final class LanguageSubsplit extends Subsplit {
 		return $component->isValidForLanguage($this->language);
 	}
 
-	public function createReadmeGenerator(Translations $translations): ReadmeGenerator {
-		return new LanguageSubsplitReadmeGenerator($this->getLanguage(), $this->getLocale());
+	public function createReadmeGenerator(SubsplitLocale $locale): ReadmeGenerator {
+		return new LanguageSubsplitReadmeGenerator($this->getLanguage(), $locale);
 	}
 
 	protected function getSourcesPaths(Translations $translations): array {

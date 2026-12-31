@@ -5,6 +5,11 @@
         "version": "Versio {version}"
     },
     "readme": {
+        "current-version": "Katselet **Flarum {version}** -version kielipakettia. Voit tarkistaa foorumisi käyttämän version hallintapaneelin kojelaudalta.",
+        "other-version": "Käyttääkö foorumisi versiota Flarum {version}? [Siirry version Flarum {version} kielipakettiin]({url}).",
+        "maintained": "Tämän kielipaketin ylläpitäjät: {maintainers}. Uudet versiot julkaistaan ylläpitäjän hyväksynnän jälkeen tai automaattisesti noin viikon kuluttua, jos kukaan ei vastaa.",
+        "unmaintained": "**Tällä kielipaketilla ei ole ylläpitäjää.** Kukaan ei tarkista käännöksiä, ja uudet versiot julkaistaan automaattisesti noin viikon kuluttua.",
+        "unmaintained-help": "Jos osaat tätä kieltä ja haluat huolehtia tästä kielipaketista, kirjoita [tähän keskusteluun]({url}).",
         "status-table": {
             "header-status": "Tila",
             "label-translation-status": "Käännöksen tila",

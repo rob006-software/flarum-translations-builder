@@ -5,6 +5,11 @@
         "version": "Phiên bản {version}"
     },
     "readme": {
+        "current-version": "Bạn đang xem gói ngôn ngữ dành cho **Flarum {version}**. Bạn có thể kiểm tra phiên bản mà diễn đàn của mình đang dùng ở trang tổng quan của trang quản trị.",
+        "other-version": "Diễn đàn của bạn dùng Flarum {version}? [Đi đến gói ngôn ngữ dành cho Flarum {version}]({url}).",
+        "maintained": "Gói ngôn ngữ này được bảo trì bởi {maintainers}. Phiên bản mới được phát hành sau khi người bảo trì phê duyệt, hoặc tự động sau khoảng một tuần nếu không có ai phản hồi.",
+        "unmaintained": "**Gói ngôn ngữ này không có người bảo trì.** Không có ai kiểm tra các bản dịch, và phiên bản mới được phát hành tự động sau khoảng một tuần.",
+        "unmaintained-help": "Nếu bạn biết ngôn ngữ này và muốn chăm sóc gói ngôn ngữ này, hãy viết trong [cuộc thảo luận này]({url}).",
         "status-table": {
             "header-status": "Trạng thái",
             "label-translation-status": "Trạng thái bản dịch",

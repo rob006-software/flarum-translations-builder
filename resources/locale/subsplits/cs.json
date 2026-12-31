@@ -1,1 +1,14 @@
-{}
+{
+    "readme": {
+        "current-version": "Prohlížíte si jazykový balíček pro **Flarum {version}**. Jakou verzi používá vaše fórum, zjistíte na nástěnce v administraci.",
+        "other-version": "Používá vaše fórum Flarum {version}? [Přejít na jazykový balíček pro Flarum {version}]({url}).",
+        "maintained": "Správci tohoto jazykového balíčku: {maintainers}. Nové verze vycházejí po schválení správcem, nebo automaticky asi po týdnu, pokud nikdo nezareaguje.",
+        "unmaintained": "**Tento jazykový balíček nemá správce.** Překlady nikdo nekontroluje a nové verze vycházejí automaticky asi po týdnu.",
+        "unmaintained-help": "Pokud ovládáte tento jazyk a chcete se o tento jazykový balíček starat, napište do [této diskuze]({url}).",
+        "status-table": {
+            "header-extension": "Rozšíření",
+            "header-status": "Stav",
+            "label-translation-status": "Stav překladu"
+        }
+    }
+}

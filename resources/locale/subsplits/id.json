@@ -5,6 +5,11 @@
         "version": "Versi {version}"
     },
     "readme": {
+        "current-version": "Anda sedang melihat paket bahasa untuk **Flarum {version}**. Anda dapat memeriksa versi yang digunakan forum Anda di beranda panel admin.",
+        "other-version": "Apakah forum Anda menggunakan Flarum {version}? [Buka paket bahasa untuk Flarum {version}]({url}).",
+        "maintained": "Paket bahasa ini dikelola oleh {maintainers}. Versi baru diterbitkan setelah disetujui oleh pengelola, atau secara otomatis setelah sekitar satu minggu jika tidak ada yang menanggapi.",
+        "unmaintained": "**Paket bahasa ini tidak memiliki pengelola.** Tidak ada yang meninjau terjemahannya, dan versi baru diterbitkan secara otomatis setelah sekitar satu minggu.",
+        "unmaintained-help": "Jika Anda menguasai bahasa ini dan ingin mengurus paket bahasa ini, tulislah di [diskusi ini]({url}).",
         "status-table": {
             "label-translation-status": "Status terjemahan",
             "header-extension": "Ekstensi",

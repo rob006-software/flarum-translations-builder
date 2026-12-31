@@ -1,1 +1,14 @@
-{}
+{
+    "readme": {
+        "current-version": "Vizualizați pachetul lingvistic pentru **Flarum {version}**. Puteți verifica ce versiune folosește forumul dumneavoastră în tabloul de bord al panoului de administrare.",
+        "other-version": "Forumul dumneavoastră folosește Flarum {version}? [Mergeți la pachetul lingvistic pentru Flarum {version}]({url}).",
+        "maintained": "Acest pachet lingvistic este întreținut de {maintainers}. Versiunile noi sunt publicate după aprobarea unui responsabil sau automat după aproximativ o săptămână, dacă nu răspunde nimeni.",
+        "unmaintained": "**Acest pachet lingvistic nu are un responsabil.** Nimeni nu verifică traducerile, iar versiunile noi sunt publicate automat după aproximativ o săptămână.",
+        "unmaintained-help": "Dacă vorbiți această limbă și doriți să vă ocupați de acest pachet lingvistic, scrieți în [această discuție]({url}).",
+        "status-table": {
+            "header-extension": "Extensie",
+            "header-status": "Stare",
+            "label-translation-status": "Starea traducerii"
+        }
+    }
+}

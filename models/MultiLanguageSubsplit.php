@@ -47,7 +47,7 @@ final class MultiLanguageSubsplit extends Subsplit {
 	 * @param LanguageSubsplit[] $variants
 	 * @param string[] $variantsLabels English names of variants (variant ID as key), used in README.
 	 * @param string $variantsLabel Native label of variant setting in admin panel.
-	 * @param string[] $variantsNativeNames Native names of variants (variant ID as key), used in admin panel.
+	 * @param string[] $variantsNativeNames Native names of variants (variant ID as key), used in admin panel and translated READMEs.
 	 */
 	public function __construct(
 		string $id,
@@ -142,12 +142,14 @@ final class MultiLanguageSubsplit extends Subsplit {
 		}
 	}
 
-	public function createReadmeGenerator(Translations $translations): ReadmeGenerator {
+	public function createReadmeGenerator(SubsplitLocale $locale): ReadmeGenerator {
+		// use native names of variants in translated copies of README
+		$labels = $locale === $this->getDefaultLocale() ? $this->variantsLabels : $this->variantsNativeNames;
 		$variants = [];
 		foreach ($this->variants as $variantId => $variant) {
-			$variants[$variant->getLanguage()] = $this->variantsLabels[$variantId];
+			$variants[$variant->getLanguage()] = $labels[$variantId];
 		}
-		return new MultiLanguageSubsplitReadmeGenerator($variants, $this->getLocale());
+		return new MultiLanguageSubsplitReadmeGenerator($variants, $locale);
 	}
 
 	public function getLanguages(): array {

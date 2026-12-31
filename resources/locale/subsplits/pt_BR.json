@@ -16,6 +16,11 @@
         "version": "Versão {version}"
     },
     "readme": {
+        "current-version": "Você está vendo o pacote de idioma para o **Flarum {version}**. Você pode conferir qual versão o seu fórum usa na dashboard do painel de administração.",
+        "other-version": "Seu fórum usa o Flarum {version}? [Ir para o pacote de idioma do Flarum {version}]({url}).",
+        "maintained": "Este pacote de idioma é mantido por {maintainers}. Novas versões são publicadas após a aprovação de um mantenedor ou automaticamente depois de cerca de uma semana, se ninguém responder.",
+        "unmaintained": "**Este pacote de idioma não tem um mantenedor.** Ninguém revisa as traduções, e novas versões são publicadas automaticamente depois de cerca de uma semana.",
+        "unmaintained-help": "Se você fala este idioma e quer cuidar deste pacote de idioma, escreva [nesta discussão]({url}).",
         "status-table": {
             "header-status": "Status",
             "label-translation-status": "Status da tradução",

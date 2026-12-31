@@ -5,6 +5,11 @@
         "version": "Version {version}"
     },
     "readme": {
+        "current-version": "Du siehst das Sprachpaket für **Flarum {version}**. Welche Version dein Forum verwendet, siehst du im Dashboard des Administrationsbereichs.",
+        "other-version": "Dein Forum verwendet Flarum {version}? [Zum Sprachpaket für Flarum {version}]({url}).",
+        "maintained": "Dieses Sprachpaket wird betreut von {maintainers}. Neue Versionen werden nach der Freigabe durch einen Betreuer veröffentlicht, oder automatisch nach etwa einer Woche, wenn niemand reagiert.",
+        "unmaintained": "**Dieses Sprachpaket hat keinen Betreuer.** Niemand prüft die Übersetzungen, und neue Versionen werden nach etwa einer Woche automatisch veröffentlicht.",
+        "unmaintained-help": "Wenn du diese Sprache sprichst und dich um dieses Sprachpaket kümmern möchtest, schreibe in [dieser Diskussion]({url}).",
         "status-table": {
             "header-status": "Status",
             "label-translation-status": "Status der Übersetzung",

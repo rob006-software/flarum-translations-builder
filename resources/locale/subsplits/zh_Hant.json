@@ -5,6 +5,11 @@
         "version": "版本 {version}"
     },
     "readme": {
+        "current-version": "您正在檢視適用於 **Flarum {version}** 的語言包。您可以在管理後台的儀表板上查看論壇使用的版本。",
+        "other-version": "您的論壇使用 Flarum {version}？[前往適用於 Flarum {version} 的語言包]({url})。",
+        "maintained": "本語言包的維護者：{maintainers}。新版本會在維護者核准後發布；如果無人回應，則會在大約一週後自動發布。",
+        "unmaintained": "**本語言包沒有維護者。** 沒有人審核翻譯，新版本會在大約一週後自動發布。",
+        "unmaintained-help": "如果您會說這種語言並願意維護本語言包，請在[此討論]({url})中留言。",
         "status-table": {
             "header-status": "狀態",
             "label-translation-status": "翻譯狀態",
