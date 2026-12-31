@@ -109,6 +109,7 @@ final class Translations {
 
 	private $_sourcesContents = [];
 	private $_versionsMetadata = [];
+	private $_versionsBranches = [];
 
 	public function __construct(string $repository, string $branch, array $config) {
 		$this->repository = [$repository, $branch, $config['dir']];
@@ -271,18 +272,35 @@ final class Translations {
 	}
 
 	/**
-	 * Reads metadata directly from the remote branch of given Flarum version, since working copy contains files only
-	 * for the current version.
+	 * Working copy contains metadata only for the current Flarum version - for other versions it is read from their remote
+	 * branches.
 	 */
 	private function getVersionMetadata(string $flarumVersion, string $name): array {
 		if (!isset($this->_versionsMetadata[$flarumVersion][$name])) {
-			$repository = $this->getRepository();
-			$reference = $repository->getRemoteName() . '/' . FlarumVersion::branch($flarumVersion);
-			$content = $repository->getFileContent($reference, "metadata/$name.json");
+			$content = $flarumVersion === FlarumVersion::version()
+				? file_get_contents("{$this->metadataDir}/$name.json")
+				: $this->getRepository()->getFileContent($this->fetchVersionBranch($flarumVersion), "metadata/$name.json");
 			$this->_versionsMetadata[$flarumVersion][$name] = json_decode($content, true, 512, JSON_THROW_ON_ERROR);
 		}
 
 		return $this->_versionsMetadata[$flarumVersion][$name];
+	}
+
+	/**
+	 * Fetches branch of given Flarum version explicitly - `Repository::update()` does not do this if repository was cloned
+	 * with `--single-branch`.
+	 *
+	 * @return string Name of fetched remote-tracking branch.
+	 */
+	private function fetchVersionBranch(string $flarumVersion): string {
+		if (!isset($this->_versionsBranches[$flarumVersion])) {
+			$branch = FlarumVersion::branch($flarumVersion);
+			$remote = $this->getRepository()->getRemoteName();
+			$this->getRepository()->fetch($remote, "+refs/heads/$branch:refs/remotes/$remote/$branch");
+			$this->_versionsBranches[$flarumVersion] = "$remote/$branch";
+		}
+
+		return $this->_versionsBranches[$flarumVersion];
 	}
 
 	/**
