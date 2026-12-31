@@ -70,6 +70,8 @@ use function pathinfo;
 use function sleep;
 use function strlen;
 use function strpos;
+use function strtotime;
+use function time;
 use function unlink;
 use const JSON_PRETTY_PRINT;
 use const JSON_THROW_ON_ERROR;
@@ -697,13 +699,11 @@ final class Translations {
 		} else {
 			$oldDates = [];
 		}
-		$year = date('Y', strtotime($range)) - 1;
 		$toRemove = [];
 		foreach ($oldDates as $componentId => $dates) {
-			$toRemove[$componentId] = array_filter($dates, static function ($date) use ($year) {
-				return date('Y', strtotime($date)) <= $year;
-			});
+			$toRemove[$componentId] = $this->filterOutdated($dates, $range);
 		}
+		$toRemove = array_filter($toRemove);
 		if (empty($toRemove)) {
 			return;
 		}
@@ -768,17 +768,29 @@ final class Translations {
 		} else {
 			$oldDates = [];
 		}
-		$year = date('Y', strtotime($range)) - 1;
-		$toRemove = array_filter($oldDates, static function ($date) use ($year) {
-			return date('Y', strtotime($date)) <= $year;
-		});
-		if (empty($toRemove)) {
-			return;
+		foreach ($this->filterOutdated($oldDates, $range) as $filePath => $_) {
+			$path = $subsplit->getDir() . '/' . $filePath;
+			// metadata may be older than the last cleanup
+			if (file_exists($path)) {
+				unlink($path);
+			}
 		}
+	}
 
-		foreach ($toRemove as $filePath => $_) {
-			unlink($subsplit->getDir() . '/' . $filePath);
+	/**
+	 * @param string[] $dates Dates (`Y-m-d`) when items became outdated, indexed by item ID.
+	 * @param string $range Relative date (like `-1 year`).
+	 * @return string[] Items which became outdated before given range.
+	 */
+	private function filterOutdated(array $dates, string $range): array {
+		$timestamp = strtotime($range);
+		if ($timestamp === false || $timestamp > time()) {
+			throw new InvalidArgumentException('Range must be a date in the past (like `-1 year`), ' . readable::value($range) . ' given.');
 		}
+		$maxDate = date('Y-m-d', $timestamp);
+		return array_filter($dates, static function (string $date) use ($maxDate) {
+			return $date <= $maxDate;
+		});
 	}
 
 	public function saveTranslations(MessageCatalogue $catalogue, string $path): void {

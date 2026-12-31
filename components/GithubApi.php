@@ -246,6 +246,11 @@ final class GithubApi extends Component implements GitHostingApi {
 		}
 	}
 
+	public function removePullRequestLabel(string $targetRepository, int $number, string $label): void {
+		[$targetUserName, $targetRepoName] = $this->explodeRepoUrl($targetRepository);
+		$this->githubApiClient->issues()->labels()->remove($targetUserName, $targetRepoName, $number, $label);
+	}
+
 	private function createLabelIfNotExist(string $repository, string $label): void {
 		[$userName, $repoName] = $this->explodeRepoUrl($repository);
 		try {

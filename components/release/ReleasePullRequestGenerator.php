@@ -29,10 +29,13 @@ use Github\Exception\RuntimeException;
 use Yii;
 use yii\base\InvalidArgumentException;
 use function array_column;
+use function array_slice;
 use function date;
+use function explode;
 use function file_get_contents;
 use function file_put_contents;
 use function in_array;
+use function ltrim;
 use function sleep;
 use function strpos;
 use function strtotime;
@@ -365,6 +368,15 @@ class ReleasePullRequestGenerator {
 			throw new InvalidArgumentException("There is no PR for branch $branchName.");
 		}
 		if ($pullRequest['state'] === 'open') {
+			if (self::hasAutoMergeLabel($pullRequest) && $this->startsNewMinorVersion($pullRequest)) {
+				// Maintainer was notified about automatic merge of a different release - postpone it, so there is time to
+				// react to a new minor version. This needs to be done first, so it is not skipped on retry if it fails.
+				$this->githubApi->removePullRequestLabel(
+					$this->subsplit->getRepositoryUrl(),
+					$pullRequest['number'],
+					self::AUTO_MERGE_LABEL
+				);
+			}
 			$this->githubApi->updatePullRequest(
 				$this->subsplit->getRepositoryUrl(),
 				$pullRequest['number'],
@@ -374,6 +386,21 @@ class ReleasePullRequestGenerator {
 				]
 			);
 		}
+	}
+
+	/**
+	 * @return bool Whether the next version has different major or minor number than version proposed by this pull request.
+	 */
+	private function startsNewMinorVersion(array $pullRequest): bool {
+		$currentVersion = StringHelper::getBetween($pullRequest['title'], '`', '`');
+		if ($currentVersion === null) {
+			return false;
+		}
+		$getMinor = static function (string $version): array {
+			return array_slice(explode('.', ltrim($version, 'v')), 0, 2);
+		};
+
+		return $getMinor($currentVersion) !== $getMinor($this->generator->getNextVersion());
 	}
 
 	private function generatePullRequestBody(): string {

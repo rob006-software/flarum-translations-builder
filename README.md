@@ -94,7 +94,9 @@ earlier when its input changes. `./cron` runs its steps sequentially - see the s
 
 **Not scheduled - run manually:**
 
-* `translations/cleanup-outdated` - once a year (removes outdated translations and bumps language packs minor version).
+* `translations/prepare-minor-release` - on important Flarum releases (removes outdated translations, bumps required
+  Flarum version and minor version of language packs, creates release PRs).
+* `automation/pause`, `automation/resume` - around big manual changes, like a minor release.
 * `release/pr`, `release/merge` - when automation needs a nudge.
 * `janitor/*` - housekeeping, from time to time.
 * `github/sync-maintainers`, `weblate/sync-maintainers` - after changing maintainers in config.
@@ -114,11 +116,31 @@ earlier when its input changes. `./cron` runs its steps sequentially - see the s
 ### `self-update`
 
 ```bash
-./yii self-update [--update=1]
+./yii self-update [--update=1] [--force=1]
 ```
 
 Pulls the builder itself (`master` branch), runs `composer install`, and pulls `translations/` repo (skipped with
-`--update=0`). Run before every cron batch so all commands use fresh code.
+`--update=0`). Run before every cron batch so all commands use fresh code. It fails when automation is paused (which stops
+the whole batch) - use `--force=1` to deploy changes anyway.
+
+### `automation/*` - pausing queue and cron
+
+```bash
+./yii automation/pause [reason]
+./yii automation/resume
+./yii automation/status
+```
+
+`pause` stops the queue and cron batches of this instance until `resume` is called - the other Flarum line needs to be
+paused separately. Commands executed manually work as usual (except `self-update` and `queue/run`).
+
+* Queue worker keeps running, but it does not pick up any jobs. New jobs (like approvals from webhook) are still added to
+  the queue, and they are processed after `resume`.
+* `./cron` exits silently before its next step. Daily and weekly batches are stopped by failing `self-update` - it prints
+  a message, so forgotten pause is reported by cron at least once a day.
+* Work that has already started is not interrupted - `pause` and `status` print the number of running jobs.
+
+The pause is stored in `runtime/automation-paused`.
 
 ### `config/*` - extensions config
 
@@ -154,9 +176,7 @@ Config of components lives in the translations repo, in `config/components.php`.
 
 ./yii translations/update-outdated-translations-metadata [--push]
 ./yii translations/update-outdated-subsplits-metadata [--push]
-./yii translations/cleanup-outdated-translations [range] [--push]
-./yii translations/cleanup-outdated-subsplits [range] [--push]
-./yii translations/cleanup-outdated [range] [--push]
+./yii translations/prepare-minor-release <flarumVersion> [subsplitIds] [--range='-1 year'] [--push] [--verbose=1]
 ```
 
 * **`update`** - downloads English sources from extensions into `sources/*.json` and updates translation files of
@@ -189,14 +209,31 @@ components that no longer exist) are not removed immediately:
    `metadata/outdated-translations/<language>.json`.
 2. `update-outdated-subsplits-metadata` (weekly) - records outdated YAML files in language packs (files that do not
    match any component valid for the pack) in `metadata/outdated-subsplits/<subsplitId>.json`.
-3. `cleanup-outdated [range]` (yearly, manual) - removes translations and language pack files that are outdated long
-   enough, then bumps release minor version (in `metadata/versions.json`) for packs that already released the current
-   minor, so the removals are released as a new minor version. `cleanup-outdated-translations` and
-   `cleanup-outdated-subsplits` do only one half of it, without version bump.
+3. `prepare-minor-release` (manual) - removes everything that became outdated more than a year ago (`--range`).
 
-`range` defaults to `-1 year` and it works on whole years: removed are entries outdated in year
-`year(strtotime(range)) - 1` or earlier - e.g. run in 2026 with `-1 year` removes everything that became outdated in
-2024 or before.
+**`prepare-minor-release`** prepares a new minor release of language packs, for example
+`./yii translations/prepare-minor-release 2.1 --push`:
+
+1. Refreshes outdated translations metadata, removes old outdated translations and bumps release minor version in
+   `metadata/versions.json` - only for packs that already released the current minor, so it is safe to run it again if
+   some packs failed. This is pushed before touching language packs.
+2. In each language pack: removes old outdated files, sets `flarum/core` constraint in `composer.json` (`2.1` = `^2.1`),
+   syncs translations and updates README.
+3. Creates release PRs or updates existing ones to the new version. If an existing PR is already queued for auto-merge,
+   the `ci-merge-queued` label is removed, which postpones the merge by 7 days (unless the PR is open for more than 30
+   days). Nothing is tagged until PRs are merged in the usual way (approval or auto-merge). A pack without changes in
+   translations gets a PR too, if required Flarum version changed.
+
+Without `--push` only local clones are changed (and the next command discards it), so it can be used as a preview.
+Required Flarum version cannot be lowered and must belong to the current line. All components need to have sources, so
+run `translations/update --push` first if the command asks for it. Recommended procedure on production:
+
+```bash
+./yii automation/pause "minor release"
+./yii translations/update --push
+./yii translations/prepare-minor-release 2.1 --push --verbose=1
+./yii automation/resume
+```
 
 ### `readme/*` - READMEs and status pages
 

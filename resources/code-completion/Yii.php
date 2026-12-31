@@ -15,6 +15,7 @@
 
 declare(strict_types=1);
 
+use app\components\AutomationLock;
 use app\components\extensions\ExtensionsRepository;
 use app\components\extensions\StatsRepository;
 use app\components\ExtiverseApi;
@@ -24,10 +25,10 @@ use app\components\FrequencyLimiter;
 use app\components\GithubApi;
 use app\components\GitlabApi;
 use app\components\locks\Locker;
+use app\components\queue\FileQueue;
 use app\components\weblate\WeblateApi;
 use yii\caching\ArrayCache;
 use yii\mutex\FileMutex;
-use yii\queue\file\Queue as FileQueue;
 
 /**
  * Fake class to define code completion for IDE.
@@ -72,6 +73,8 @@ abstract class BaseApplication extends \yii\base\Application {
 	public $stats;
 	/** @var Locker */
 	public $locks;
+	/** @var AutomationLock */
+	public $automationLock;
 }
 
 class WebApplication extends \yii\web\Application {

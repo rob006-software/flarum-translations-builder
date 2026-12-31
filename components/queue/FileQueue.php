@@ -13,12 +13,14 @@ declare(strict_types=1);
 
 namespace app\components\queue;
 
+use Yii;
 use yii\base\InvalidArgumentException;
 use yii\base\InvalidConfigException;
 use yii\queue\file\Queue;
 use function array_values;
 use function call_user_func;
 use function chmod;
+use function count;
 use function fclose;
 use function fflush;
 use function file_exists;
@@ -45,6 +47,8 @@ use function usort;
  * Jobs with the same priority are executed in the same order as in `yii\queue\file\Queue`: delayed jobs which are
  * ready (ordered by execution time) first, then waiting jobs (FIFO). Reserved jobs with expired TTR (retries)
  * are always picked first, regardless of priority.
+ *
+ * No jobs are executed while automation is paused (see `automation/pause`), but they still can be added to queue.
  *
  * @author Robert Korulczyk <robert@korulczyk.pl>
  */
@@ -85,7 +89,23 @@ class FileQueue extends Queue {
 		return $id;
 	}
 
+	/**
+	 * @return int Number of jobs which are processed by workers right now, or failed and wait for the next attempt.
+	 */
+	public function getReservedCount(): int {
+		$count = 0;
+		$this->touchIndex(static function ($data) use (&$count) {
+			$count = count($data['reserved'] ?? []);
+		});
+
+		return $count;
+	}
+
 	protected function reserve() {
+		if (Yii::$app->automationLock->isPaused()) {
+			return null;
+		}
+
 		$id = null;
 		$ttr = null;
 		$attempt = null;

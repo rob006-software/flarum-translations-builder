@@ -18,18 +18,28 @@ use app\components\dayjs\DayjsConfigGenerator;
 use app\components\dayjs\DayjsLocaleProvider;
 use app\components\inheritors\InheritorInterface;
 use app\components\inheritors\InheritorsStatusGenerator;
+use app\components\readme\ComposerJsonGenerator;
 use app\components\release\ReleasePullRequestGenerator;
 use app\components\translations\TranslationsImporter;
 use app\helpers\FlarumVersion;
 use app\models\Repository;
 use app\models\Subsplit;
+use app\models\Translations;
+use Composer\Semver\VersionParser;
+use mindplay\readable;
 use Throwable;
 use Yii;
+use yii\base\Exception;
+use yii\base\InvalidArgumentException;
+use yii\console\ExitCode;
 use yii\helpers\Console;
 use function array_merge;
 use function file_exists;
 use function file_get_contents;
 use function file_put_contents;
+use function ltrim;
+use function preg_match;
+use function version_compare;
 
 /**
  * Class TranslationsController.
@@ -40,14 +50,22 @@ final class TranslationsController extends ConsoleController {
 
 	public $defaultAction = 'update';
 
+	/** @var string Age of outdated translations removed by `translations/prepare-minor-release`. */
+	public $range = '-1 year';
+
 	public function options($actionID) {
-		return array_merge(parent::options($actionID), [
+		$options = array_merge(parent::options($actionID), [
 			'commit',
 			'push',
 			'verbose',
 			'frequency',
 			'update',
 		]);
+		if ($actionID === 'prepare-minor-release') {
+			$options[] = 'range';
+		}
+
+		return $options;
 	}
 
 	public function actionUpdate(string $configFile = '@app/translations/config.php') {
@@ -102,15 +120,7 @@ final class TranslationsController extends ConsoleController {
 
 			try {
 				$repository->update();
-				$subsplit->split($translations);
-				$this->commitRepository(
-					$repository,
-					$subsplit->processCommitMessage($translations, 'Sync translations with main repository')
-				);
-				// update README in the same run, so release PR created below never misses status update
-				$subsplit->updateReadme($translations);
-				$this->commitRepository($repository, 'Update README');
-				$this->pushRepository($repository);
+				$this->syncSubsplit($subsplit, $repository, $translations);
 				$subsplit->markAsProcessed($translations);
 				if ($subsplit->hasReleaseGenerator()) {
 					(new ReleasePullRequestGenerator($subsplit, $translations))->generate();
@@ -281,19 +291,6 @@ final class TranslationsController extends ConsoleController {
 		);
 	}
 
-	public function actionCleanupOutdatedTranslations(string $range = '-1 year', string $configFile = '@app/translations/config.php') {
-		$translations = $this->getTranslations($configFile);
-		foreach ($translations->getLanguages() as $language) {
-			$translations->cleanupOutdatedTranslations($language, $range);
-		}
-
-		$flarumVersion = FlarumVersion::lineName();
-		$this->postProcessRepository(
-			$translations->getRepository(),
-			"[{$flarumVersion}] Cleanup outdated translations"
-		);
-	}
-
 	public function actionUpdateOutdatedSubsplitsMetadata(string $configFile = '@app/translations/config.php') {
 		$translations = $this->getTranslations($configFile);
 		foreach ($translations->getSubsplits() as $subsplit) {
@@ -321,12 +318,31 @@ final class TranslationsController extends ConsoleController {
 		);
 	}
 
-	public function actionCleanupOutdatedSubsplits(string $range = '-1 year', string $configFile = '@app/translations/config.php') {
+	/**
+	 * Prepares a new minor release of language packs:
+	 *
+	 * 1. Removes translations and files of language packs which became outdated before `--range` (a year ago by default).
+	 * 2. Bumps minor version in `metadata/versions.json`. This is skipped if the current minor version was not released
+	 *    yet, so it is safe to run this command again (for example if it failed for some language packs).
+	 * 3. Changes required Flarum version in `composer.json` and README.
+	 * 4. Creates release pull requests, or updates existing ones. Nothing is released until they are merged.
+	 *
+	 * Without `--push` everything is changed only in local repositories and pull requests are not created. It is
+	 * recommended to use `automation/pause` first.
+	 *
+	 * @param string $flarumVersion Minimal required Flarum version (like `2.1` or `^2.1.3`).
+	 */
+	public function actionPrepareMinorRelease(string $flarumVersion, array $subsplits = [], string $configFile = '@app/translations/config.php') {
+		$constraint = $this->createFlarumConstraint($flarumVersion);
 		$translations = $this->getTranslations($configFile);
-		// release lock early, since we're only using config, and these actions can take a while
-		Yii::$app->locks->releaseRepoLock($translations->getRepository()->getPath());
+		foreach ($translations->getComponents() as $component) {
+			if (!file_exists($translations->getComponentSourcePath($component->getId()))) {
+				throw new Exception("There are no sources for '{$component->getId()}' component yet. Run `./yii translations/update --push` first.");
+			}
+		}
 
-		foreach ($translations->getSubsplits() as $subsplit) {
+		$subsplitIds = [];
+		foreach ($this->resolveSubsplits($translations, $subsplits) as $subsplit) {
 			try {
 				$repository = $subsplit->getRepository();
 			} catch (Throwable $exception) {
@@ -336,35 +352,47 @@ final class TranslationsController extends ConsoleController {
 
 			try {
 				$repository->update();
-				$translations->cleanupOutdatedSubsplit($subsplit, $range);
-
-				$this->postProcessRepository(
-					$repository,
-					'Cleanup outdated components'
-				);
+				$this->validateFlarumConstraint($subsplit, $constraint);
+				// refresh metadata, to not remove files and translations which are used again since its last update
+				$translations->updateOutdatedSubsplitMetadata($subsplit);
+				foreach ($subsplit->getLanguages() as $language) {
+					$translations->updateOutdatedTranslationsMetadata($language);
+					$translations->cleanupOutdatedTranslations($language, $this->range);
+				}
+				if ($subsplit->hasReleaseGenerator() && $subsplit->createReleaseGenerator($translations)->isCurrentVersionReleased()) {
+					$version = $translations->bumpReleaseMinorVersion($subsplit->getId());
+					if ($this->verbose) {
+						echo "{$subsplit->getId()}: release version bumped to $version.\n";
+					}
+				}
+				$subsplitIds[] = $subsplit->getId();
 			} catch (Throwable $exception) {
 				$this->reportError($subsplit, $exception);
 			} finally {
 				Yii::$app->locks->releaseRepoLock($repository->getPath());
 			}
 		}
-	}
-
-	// @todo add bumping flarum version (could be required parameter or maybe we could fetch it from `config.php`)
-	/**
-	 * Removes outdated translations and outdated components from subsplits, and bumps minor version used for new
-	 * releases, so these removals will be released as a new minor version. Minor version is bumped only if there
-	 * was already a release with the current version - otherwise the next release will use the current version anyway.
-	 *
-	 * This action is intended to be run once a year.
-	 */
-	public function actionCleanupOutdated(string $range = '-1 year', string $configFile = '@app/translations/config.php') {
-		$translations = $this->getTranslations($configFile);
-		foreach ($translations->getLanguages() as $language) {
-			$translations->cleanupOutdatedTranslations($language, $range);
+		if (empty($subsplitIds)) {
+			return ExitCode::UNSPECIFIED_ERROR;
 		}
+		$translations->saveReleaseVersions();
 
-		foreach ($translations->getSubsplits() as $subsplit) {
+		// versions need to be pushed before language packs - otherwise these changes could be released as a patch version
+		$flarumLine = FlarumVersion::lineName();
+		$this->postProcessRepository(
+			$translations->getRepository(),
+			"[{$flarumLine}] Cleanup outdated translations and bump release versions"
+		);
+
+		// Load everything again to use new versions and to acquire locks for repositories of language packs again.
+		// Do not update repository - it would discard changes if they were not committed.
+		Yii::$app->locks->releaseRepoLock($translations->getRepository()->getPath());
+		$this->update = false;
+		$translations = $this->getTranslations($configFile);
+		$translations->getRepository();
+
+		foreach ($subsplitIds as $subsplitId) {
+			$subsplit = $translations->getSubsplit($subsplitId);
 			try {
 				$repository = $subsplit->getRepository();
 			} catch (Throwable $exception) {
@@ -374,15 +402,22 @@ final class TranslationsController extends ConsoleController {
 
 			try {
 				$repository->update();
-				$translations->cleanupOutdatedSubsplit($subsplit, $range);
-				$this->postProcessRepository(
-					$repository,
-					'Cleanup outdated components'
+				$translations->cleanupOutdatedSubsplit($subsplit, $this->range);
+				$this->commitRepository($repository, 'Cleanup outdated components');
+
+				$composerJson = $subsplit->getComposerJsonContent();
+				$composerJson['require']['flarum/core'] = $constraint;
+				file_put_contents(
+					$repository->getPath() . '/' . ComposerJsonGenerator::FILE,
+					(new ComposerJsonGenerator($subsplit, $translations, $composerJson))->generate()
 				);
-				if ($subsplit->hasReleaseGenerator() && $subsplit->createReleaseGenerator($translations)->isCurrentVersionReleased()) {
-					$version = $translations->bumpReleaseMinorVersion($subsplit->getId());
-					if ($this->verbose) {
-						echo "{$subsplit->getId()}: release version bumped to $version.\n";
+				$this->commitRepository($repository, "Require Flarum $constraint");
+
+				$this->syncSubsplit($subsplit, $repository, $translations);
+				if ($this->push) {
+					$subsplit->markAsProcessed($translations);
+					if ($subsplit->hasReleaseGenerator()) {
+						(new ReleasePullRequestGenerator($subsplit, $translations))->generate();
 					}
 				}
 			} catch (Throwable $exception) {
@@ -391,13 +426,46 @@ final class TranslationsController extends ConsoleController {
 				Yii::$app->locks->releaseRepoLock($repository->getPath());
 			}
 		}
-		$translations->saveReleaseVersions();
+	}
 
-		$flarumVersion = FlarumVersion::lineName();
-		$this->postProcessRepository(
-			$translations->getRepository(),
-			"[{$flarumVersion}] Cleanup outdated translations and bump release versions"
+	private function createFlarumConstraint(string $version): string {
+		$constraint = '^' . ltrim($version, '^');
+		if (!preg_match('/^\^(\d+)\.\d+(\.\d+)?$/', $constraint, $matches)) {
+			throw new InvalidArgumentException('Invalid Flarum version: ' . readable::value($version) . '. Use `x.y` or `x.y.z` format.');
+		}
+		if ((int) $matches[1] !== FlarumVersion::majorVersion()) {
+			throw new InvalidArgumentException("Flarum $version does not belong to " . FlarumVersion::lineName() . ' line.');
+		}
+
+		return $constraint;
+	}
+
+	/**
+	 * Makes sure that required Flarum version is not lowered by mistake.
+	 */
+	private function validateFlarumConstraint(Subsplit $subsplit, string $constraint): void {
+		$parser = new VersionParser();
+		$current = $subsplit->getComposerJsonContent()['require']['flarum/core'];
+		$currentVersion = $parser->parseConstraints($current)->getLowerBound()->getVersion();
+		$newVersion = $parser->parseConstraints($constraint)->getLowerBound()->getVersion();
+		if (version_compare($newVersion, $currentVersion, '<')) {
+			throw new InvalidArgumentException("Language pack already requires newer version of Flarum ($current).");
+		}
+	}
+
+	/**
+	 * Updates translations and README in language pack, and pushes these changes.
+	 */
+	private function syncSubsplit(Subsplit $subsplit, Repository $repository, Translations $translations): void {
+		$subsplit->split($translations);
+		$this->commitRepository(
+			$repository,
+			$subsplit->processCommitMessage($translations, 'Sync translations with main repository')
 		);
+		// update README in the same run, so release PR created later never misses status update
+		$subsplit->updateReadme($translations);
+		$this->commitRepository($repository, 'Update README');
+		$this->pushRepository($repository);
 	}
 
 	private function reportError(Subsplit $subsplit, Throwable $exception): void {

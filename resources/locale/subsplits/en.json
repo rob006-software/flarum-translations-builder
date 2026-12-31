@@ -5,6 +5,7 @@
 		"updated-validation": "Updated validation translations",
 		"updated-config-js": "Updated Day.js translations",
 		"updated-config-css": "Updated CSS",
+		"required-flarum": "Required Flarum version: {version}",
 		"extensions-added": "Added support for new extensions",
 		"extensions-updated": "Updated translations for extensions",
 		"extensions-removed": "Removed support for outdated extensions",

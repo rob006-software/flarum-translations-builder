@@ -11,6 +11,7 @@
 
 declare(strict_types=1);
 
+use app\components\AutomationLock;
 use app\components\extensions\ExtensionsRepository;
 use app\components\extensions\StatsRepository;
 use app\components\ExtiverseApi;
@@ -170,6 +171,9 @@ return [
 		],
 		'locks' => [
 			'class' => Locker::class,
+		],
+		'automationLock' => [
+			'class' => AutomationLock::class,
 		],
 	],
 	'params' => [

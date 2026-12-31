@@ -1,11 +1,19 @@
 #!/usr/bin/env bash
 
-./yii self-update;
-#./yii extensions/update-cache --frequency=21600 --push;
-./yii config/update-core --frequency=21600 --push;
-./yii config/update --frequency=21600 --push;
-./yii translations/update --frequency=21600 --push;
-./yii translations/inherit --frequency=86400 --push;
-./yii translations/split --frequency=21600 --push;
-./yii readme/update --frequency=21600 --push;
-./yii extensions/detect-new 10 --frequency=21600 --push;
+run() {
+	# do not start next commands if automation was paused by `./yii automation/pause`
+	if [ -e runtime/automation-paused ]; then
+		exit 0;
+	fi
+	./yii "$@";
+}
+
+run self-update;
+#run extensions/update-cache --frequency=21600 --push;
+run config/update-core --frequency=21600 --push;
+run config/update --frequency=21600 --push;
+run translations/update --frequency=21600 --push;
+run translations/inherit --frequency=86400 --push;
+run translations/split --frequency=21600 --push;
+run readme/update --frequency=21600 --push;
+run extensions/detect-new 10 --frequency=21600 --push;

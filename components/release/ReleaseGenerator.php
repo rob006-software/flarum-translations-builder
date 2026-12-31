@@ -204,6 +204,10 @@ final class ReleaseGenerator {
 				$generalChanges[] = $locale->t($labelKey);
 			}
 		}
+		$flarumConstraint = $this->getChangedFlarumConstraint();
+		if ($flarumConstraint !== null) {
+			$generalChanges[] = $locale->t('changelog.required-flarum', ['version' => "`$flarumConstraint`"]);
+		}
 		if (!empty($generalChanges)) {
 			$content .= "**{$locale->t('changelog.general-changes')}**:\n\n";
 			foreach ($generalChanges as $change) {
@@ -548,7 +552,25 @@ final class ReleaseGenerator {
 		return $changes;
 	}
 
+	/**
+	 * @return string|null Current constraint for `flarum/core`, or `null` if it did not change since previous release.
+	 */
+	private function getChangedFlarumConstraint(): ?string {
+		$previousVersion = $this->getPreviousVersion();
+		if ($previousVersion === null) {
+			return null;
+		}
+		$old = json_decode($this->repository->getFileContent($previousVersion, 'composer.json'), true, 512, JSON_THROW_ON_ERROR);
+		$new = $this->subsplit->getComposerJsonContent();
+
+		return ($old['require']['flarum/core'] ?? null) === $new['require']['flarum/core'] ? null : $new['require']['flarum/core'];
+	}
+
 	public function hasChanges(): bool {
+		// new minor version which requires newer Flarum needs to be released even if there are no changes in translations
+		if ($this->isMinorUpdate() && $this->getChangedFlarumConstraint() !== null) {
+			return true;
+		}
 		foreach (self::CORE_FILES as $file => $_) {
 			$changes = $this->getTranslationsChanges()[substr($file, 0, -4)] ?? null;
 			if ($changes !== null && $this->hasPhrasesChanges($changes)) {
