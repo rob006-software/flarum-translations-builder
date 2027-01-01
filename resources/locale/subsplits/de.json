@@ -29,6 +29,7 @@
         "count-changed": "{count} geändert",
         "count-removed": "{count} entfernt",
         "count-added": "{count} hinzugefügt",
-        "completion": "{percent} % abgeschlossen"
+        "completion": "{percent} % abgeschlossen",
+        "required-flarum": "Benötigte Flarum-Version: {version}"
     }
 }
